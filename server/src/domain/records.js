@@ -178,6 +178,31 @@ const validateOptionalDateField = (field, value) => {
   return validateDateField(field, value);
 };
 
+const validateScheduledAtForStatus = (
+  status,
+  scheduledAt,
+  expectedStatus,
+  { required = false } = {},
+) => {
+  if (status === expectedStatus) {
+    return required
+      ? validateDateField('scheduledAt', scheduledAt)
+      : validateOptionalDateField('scheduledAt', scheduledAt);
+  }
+
+  if (scheduledAt === undefined || scheduledAt === null || scheduledAt === '') {
+    return [];
+  }
+
+  return [
+    createDetail(
+      'scheduledAt',
+      VALIDATION_ERROR_CODES.INVALID_VALUE,
+      `scheduledAt is only allowed when status is ${expectedStatus}`,
+    ),
+  ];
+};
+
 const validateTextField = (field, value, required = false) => {
   if (typeof value !== 'string') {
     return [createDetail(field, VALIDATION_ERROR_CODES.INVALID_TYPE, MUST_BE_STRING_LABEL)];
@@ -258,14 +283,7 @@ const isScheduledRecord = (record, now = new Date()) => {
   }
 
   if (record.status === 'follow_up') {
-    const scheduledDay = Date.UTC(
-      scheduled.getUTCFullYear(),
-      scheduled.getUTCMonth(),
-      scheduled.getUTCDate(),
-    );
-    const currentDay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
-
-    return scheduledDay <= currentDay;
+    return utcDate(record.scheduledAt) <= utcDate(now);
   }
 
   if (record.status === 'interview') {
@@ -458,7 +476,7 @@ const parseApplication = body => {
     ...validateEnumField('status', status, ALLOWED_APPLICATION_STATUSES, 'Status'),
     ...validateDateField('appliedAt', body.appliedAt),
     ...validateApplicationDuration(durationType, durationMonths),
-    ...validateOptionalDateField('scheduledAt', body.scheduledAt),
+    ...validateScheduledAtForStatus(status, body.scheduledAt, 'interview'),
   );
 
   if (details.length > 0) {
@@ -475,7 +493,7 @@ const parseApplication = body => {
     durationType,
     durationMonths,
     status,
-    scheduledAt: body.scheduledAt ?? null,
+    scheduledAt: status === 'interview' ? (body.scheduledAt ?? null) : null,
   };
 };
 
@@ -640,12 +658,28 @@ const parseApplicationChanges = (body, currentApplication) => {
   }
 
   const nextStatus = changes.status ?? currentApplication.status;
+  const providedScheduledAt = Object.hasOwn(changes, 'scheduledAt')
+    ? changes.scheduledAt
+    : undefined;
 
-  if (
-    nextStatus !== 'interview' &&
-    (Object.hasOwn(changes, 'status') || Object.hasOwn(changes, 'scheduledAt'))
-  ) {
-    changes.scheduledAt = null;
+  if (nextStatus !== 'interview') {
+    if (
+      providedScheduledAt !== undefined &&
+      providedScheduledAt !== null &&
+      !details.some(detail => detail.field === 'scheduledAt')
+    ) {
+      details.push(
+        createDetail(
+          'scheduledAt',
+          VALIDATION_ERROR_CODES.INVALID_VALUE,
+          'scheduledAt is only allowed when status is interview',
+        ),
+      );
+    }
+
+    if (currentApplication.scheduledAt != null) {
+      changes.scheduledAt = null;
+    }
   }
 
   if (details.length > 0) {
@@ -656,7 +690,7 @@ const parseApplicationChanges = (body, currentApplication) => {
     );
   }
 
-  if (Object.keys(changes).some(field => !['status', 'notes'].includes(field))) {
+  if (Object.keys(changes).some(field => !['status', 'notes', 'scheduledAt'].includes(field))) {
     validateUpdatedApplication({
       ...currentApplication,
       ...changes,
@@ -685,9 +719,7 @@ const parseContact = body => {
     ...validateRequiredFields(contactData, REQUIRED_CONTACT_FIELDS, CONTACT_LABELS, textDetails),
     ...validateEnumField('status', status, ALLOWED_CONTACT_STATUSES, 'Status'),
     ...validateDateField('contactedAt', body.contactedAt),
-    ...(status === 'follow_up'
-      ? validateDateField('scheduledAt', body.scheduledAt)
-      : validateOptionalDateField('scheduledAt', body.scheduledAt)),
+    ...validateScheduledAtForStatus(status, body.scheduledAt, 'follow_up', { required: true }),
   );
 
   if (details.length > 0) {
@@ -702,7 +734,7 @@ const parseContact = body => {
     ...contactData,
     contactedAt: body.contactedAt,
     status,
-    scheduledAt: body.scheduledAt ?? null,
+    scheduledAt: status === 'follow_up' ? (body.scheduledAt ?? null) : null,
   };
 };
 
@@ -732,18 +764,34 @@ const CONTACT_CHANGE_HANDLERS = {
 
 const validateContactScheduleChanges = (changes, currentContact, details) => {
   const nextStatus = changes.status ?? currentContact.status;
-  const nextScheduledAt = Object.hasOwn(changes, 'scheduledAt')
+  const providedScheduledAt = Object.hasOwn(changes, 'scheduledAt')
     ? changes.scheduledAt
-    : currentContact.scheduledAt;
+    : undefined;
 
   if (nextStatus === 'follow_up') {
+    const nextScheduledAt = Object.hasOwn(changes, 'scheduledAt')
+      ? changes.scheduledAt
+      : currentContact.scheduledAt;
+
     details.push(...validateDateField('scheduledAt', nextScheduledAt));
+    return;
   }
 
   if (
-    nextStatus !== 'follow_up' &&
-    (Object.hasOwn(changes, 'status') || Object.hasOwn(changes, 'scheduledAt'))
+    providedScheduledAt !== undefined &&
+    providedScheduledAt !== null &&
+    !details.some(detail => detail.field === 'scheduledAt')
   ) {
+    details.push(
+      createDetail(
+        'scheduledAt',
+        VALIDATION_ERROR_CODES.INVALID_VALUE,
+        'scheduledAt is only allowed when status is follow_up',
+      ),
+    );
+  }
+
+  if (currentContact.scheduledAt != null) {
     changes.scheduledAt = null;
   }
 };

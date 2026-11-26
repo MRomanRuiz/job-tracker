@@ -109,6 +109,13 @@ const addApplicationRoutes = (app, storage) => {
         throw new HttpError(HTTP_STATUS.NOT_FOUND, NOT_FOUND_MESSAGE);
       }
 
+      if (
+        requestedChanges.status !== undefined &&
+        requestedChanges.status !== currentApplication.status
+      ) {
+        validateApplicationTransition(currentApplication.status, requestedChanges.status);
+      }
+
       const changes = parseApplicationChanges(requestedChanges, currentApplication);
 
       const application = await storage.update('applications', req.params.id, changes);

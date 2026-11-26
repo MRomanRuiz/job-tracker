@@ -123,7 +123,9 @@ function RecordDetails({
     return null;
   }
 
-  const fields = getRecordFields(kind);
+  const fields = getRecordFields(kind).filter(
+    field => !field.visibleWhen || field.visibleWhen(item),
+  );
   const title = getRecordTitle(item, kind);
 
   const handleBackdropClick = event => {
