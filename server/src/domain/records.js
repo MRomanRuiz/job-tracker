@@ -364,78 +364,62 @@ const suspendIfStale = (
   }
 };
 
-// Application validation
-
-const validateDurationType = durationType => {
-  if (typeof durationType !== 'string') {
-    return [
-      createDetail('durationType', VALIDATION_ERROR_CODES.INVALID_TYPE, DURATION_TYPE_ERROR_LABEL),
-    ];
-  }
-
+const validateApplicationDuration = (durationType, durationMonths) => {
   if (durationType === '') {
+    if (durationMonths !== null) {
+      return [
+        createDetail(
+          'durationMonths',
+          VALIDATION_ERROR_CODES.INVALID_VALUE,
+          'Duration months must be null when duration type is not specified.',
+        ),
+      ];
+    }
+
     return [];
   }
 
-  if (!APPLICATION_DURATION_TYPES.has(durationType)) {
-    return [
-      createDetail('durationType', VALIDATION_ERROR_CODES.INVALID_VALUE, DURATION_TYPE_ERROR_LABEL),
-    ];
-  }
+  if (durationType === 'indefinite') {
+    if (durationMonths !== null) {
+      return [
+        createDetail(
+          'durationMonths',
+          VALIDATION_ERROR_CODES.INVALID_VALUE,
+          'Duration months must be null for indefinite applications.',
+        ),
+      ];
+    }
 
-  return [];
-};
-
-const validateFixedDurationMonths = durationMonths => {
-  if (durationMonths === null) {
     return [];
   }
 
-  if (!Number.isInteger(durationMonths)) {
-    return [
-      createDetail('durationMonths', VALIDATION_ERROR_CODES.INVALID_TYPE, 'Must be an integer'),
-    ];
-  }
+  if (durationType === 'fixed') {
+    if (!Number.isInteger(durationMonths)) {
+      return [
+        createDetail('durationMonths', VALIDATION_ERROR_CODES.INVALID_TYPE, 'Must be an integer'),
+      ];
+    }
 
-  if (durationMonths <= 0) {
-    return [
-      createDetail(
-        'durationMonths',
-        VALIDATION_ERROR_CODES.INVALID_VALUE,
-        'Must be a positive integer',
-      ),
-    ];
-  }
+    if (durationMonths <= 0) {
+      return [
+        createDetail(
+          'durationMonths',
+          VALIDATION_ERROR_CODES.INVALID_VALUE,
+          'Duration months must be a positive integer for fixed applications.',
+        ),
+      ];
+    }
 
-  return [];
-};
-
-const validateNonFixedDurationMonths = durationMonths => {
-  if (durationMonths === null) {
     return [];
   }
 
   return [
     createDetail(
-      'durationMonths',
+      'durationType',
       VALIDATION_ERROR_CODES.INVALID_VALUE,
-      'Duration months can only be specified for fixed-duration applications',
+      'Duration type must be fixed, indefinite or empty.',
     ),
   ];
-};
-
-const validateApplicationDuration = (durationType, durationMonths) => {
-  const durationTypeDetails = validateDurationType(durationType);
-
-  if (durationTypeDetails.length > 0) {
-    return durationTypeDetails;
-  }
-
-  if (durationType === 'fixed') {
-    return validateFixedDurationMonths(durationMonths);
-  }
-
-  return validateNonFixedDurationMonths(durationMonths);
 };
 
 const parseApplication = body => {
