@@ -346,4 +346,19 @@ describe('JSON storage', () => {
       message: 'jobs.json does not contain "applications"',
     });
   });
+
+  it('does not reuse IDs after deleting the record with the highest ID', async () => {
+    const isolatedStorage = createJSONStorage(path.join(dataDir, 'id-reuse'));
+
+    const first = await isolatedStorage.create('applications', { company: 'Company A' });
+    const second = await isolatedStorage.create('applications', { company: 'Company B' });
+
+    await isolatedStorage.delete('applications', second.id);
+
+    const third = await isolatedStorage.create('applications', { company: 'Company C' });
+
+    assert.equal(first.id, 1);
+    assert.equal(second.id, 2);
+    assert.equal(third.id, 3);
+  });
 });

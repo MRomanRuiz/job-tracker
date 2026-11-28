@@ -116,12 +116,16 @@ function createJSONStorage(
         const records = data[key];
 
         const maxId = records.reduce((max, item) => Math.max(max, item.id), 0);
+        const lastId = Math.max(data._lastId ?? 0, maxId);
+        const id = lastId + 1;
+
+        data._lastId = id;
 
         const now = new Date().toISOString();
 
         const newRecord = {
           ...record,
-          id: maxId + 1,
+          id,
           updatedAt: now,
           history: [],
         };

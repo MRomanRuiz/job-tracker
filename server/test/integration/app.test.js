@@ -54,6 +54,7 @@ const initialApplications = [
     durationType: '',
     durationMonths: null,
     notes: '',
+    history: [],
   },
   {
     id: 2,
@@ -67,6 +68,7 @@ const initialApplications = [
     durationType: '',
     durationMonths: null,
     notes: '',
+    history: [],
   },
 ];
 
@@ -82,6 +84,7 @@ const initialContacts = [
     contactedAt: OLD_DATE,
     status: 'pending',
     notes: '',
+    history: [],
   },
   {
     id: 2,
@@ -94,6 +97,7 @@ const initialContacts = [
     contactedAt: RECENT_DATE,
     status: 'in_conversation',
     notes: '',
+    history: [],
   },
 ];
 
@@ -148,8 +152,18 @@ const clearMongoCollections = async () => {
   ]);
 
   await Promise.all([
-    db.collection('applications').insertMany(initialApplications),
-    db.collection('contacts').insertMany(initialContacts),
+    db.collection('applications').insertMany(
+      initialApplications.map(record => ({
+        ...record,
+        _storageRevision: 0,
+      })),
+    ),
+    db.collection('contacts').insertMany(
+      initialContacts.map(record => ({
+        ...record,
+        _storageRevision: 0,
+      })),
+    ),
   ]);
 };
 
