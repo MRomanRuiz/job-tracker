@@ -20,11 +20,6 @@ const addSecurityMiddleware = (app, origins) => {
 
   app.use(cors({ origin: [...origins] }));
   app.use(express.json());
-
-  app.use((req, _res, next) => {
-    req.body ??= {};
-    return next();
-  });
 };
 
 module.exports = addSecurityMiddleware;

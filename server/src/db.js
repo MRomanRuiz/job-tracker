@@ -13,19 +13,30 @@ if (!MONGODB_DB) {
 const client = new MongoClient(MONGODB_URI);
 
 let db;
+let connectionPromise;
 
 const connectDB = async () => {
   if (db) {
     return db;
   }
 
-  await client.connect();
+  if (!connectionPromise) {
+    connectionPromise = client
+      .connect()
+      .then(() => {
+        db = client.db(MONGODB_DB);
 
-  db = client.db(MONGODB_DB);
+        console.info('Connected to MongoDB Atlas');
 
-  console.info('Connected to MongoDB Atlas');
+        return db;
+      })
+      .catch(error => {
+        connectionPromise = null;
+        throw error;
+      });
+  }
 
-  return db;
+  return connectionPromise;
 };
 
 const getDB = () => {
@@ -37,12 +48,18 @@ const getDB = () => {
 };
 
 const closeDB = async () => {
+  if (connectionPromise) {
+    await connectionPromise;
+  }
+
   if (!db) {
     return;
   }
 
   await client.close();
+
   db = null;
+  connectionPromise = null;
 };
 
 module.exports = { connectDB, getDB, closeDB };

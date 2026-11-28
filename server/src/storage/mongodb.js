@@ -33,7 +33,7 @@ async function generateId(db, collectionName) {
     { upsert: true, returnDocument: 'after' },
   );
 
-  return (result?.value ?? result).seq;
+  return result.seq;
 }
 
 async function updateWithHistory(name, id, changes, conditions = {}) {
@@ -51,6 +51,12 @@ async function updateWithHistory(name, id, changes, conditions = {}) {
       return null;
     }
 
+    const currentRevision = current._storageRevision;
+
+    if (!Number.isSafeInteger(currentRevision) || currentRevision < 0) {
+      throw new Error(`Revisión interna no válida para ${name} con id ${numericId}`);
+    }
+
     const updated = prepareRecordUpdate(current, changes);
 
     if (updated === current) {
@@ -59,15 +65,8 @@ async function updateWithHistory(name, id, changes, conditions = {}) {
 
     const filter = {
       _id: current._id,
-      _storageRevision: Object.hasOwn(current, '_storageRevision')
-        ? current._storageRevision
-        : { $exists: false },
+      _storageRevision: currentRevision,
     };
-
-    const currentRevision = current._storageRevision ?? 0;
-    if (!Number.isSafeInteger(currentRevision) || currentRevision < 0) {
-      throw new Error(`Revisión interna no válida para ${name} con id ${numericId}`);
-    }
 
     const replacement = { ...updated };
     delete replacement._id;
@@ -127,22 +126,10 @@ function createMongoStorage() {
       alertableStatuses,
       changes,
     ) {
-      const history = expectedHistory ?? [];
-      const historyCondition =
-        history.length === 0
-          ? {
-              $or: [
-                { history: [] },
-                { history: null },
-                { history: { $exists: false } },
-              ],
-            }
-          : { history };
-
       return updateWithHistory(name, id, changes, {
         status: { $in: alertableStatuses },
         [dateField]: date,
-        ...historyCondition,
+        history: expectedHistory ?? [],
       });
     },
 
