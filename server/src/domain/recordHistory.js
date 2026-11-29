@@ -1,4 +1,4 @@
-const TRACKED_FIELDS = ['status'];
+const { TRACKED_FIELDS } = require('../../../shared/constants.json');
 
 const createHistoryEvents = (current, changes, changedAt) =>
   TRACKED_FIELDS.filter(

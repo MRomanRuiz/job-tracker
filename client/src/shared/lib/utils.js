@@ -32,8 +32,15 @@ export const matchesStatus = (item, statusFilter) => {
   return item.status === statusFilter;
 };
 
-export const matchesText = (values, searchText) =>
-  values.some(value => (value || '').toLowerCase().includes(searchText));
+export const matchesText = (values, searchText) => {
+  const query = typeof searchText === 'string' ? searchText.trim().toLowerCase() : '';
+
+  if (!query) {
+    return true;
+  }
+
+  return values.some(value => typeof value === 'string' && value.toLowerCase().includes(query));
+};
 
 export const sortByDateDesc = (items, dateField) =>
   [...items].sort((a, b) => new Date(b[dateField]) - new Date(a[dateField]));
