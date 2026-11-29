@@ -105,9 +105,7 @@ describe('Applications', () => {
 
     expect(companies()).toHaveLength(10);
     expect(companies()[0]).toBe('Acme 12');
-    expect(
-      screen.getByText(`${LABELS.pagination.page} 1 ${LABELS.pagination.of} 2`),
-    ).toBeTruthy();
+    expect(screen.getByText(`${LABELS.pagination.page} 1 ${LABELS.pagination.of} 2`)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: LABELS.pagination.next }));
     expect(companies()).toEqual(['Acme 2', 'Acme 1']);
@@ -220,14 +218,7 @@ describe('Applications', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: LABELS.applications.save }));
 
-    await waitFor(() =>
-      expect(collection.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          durationType: 'fixed',
-          durationMonths: null,
-        }),
-      ),
-    );
+    await waitFor(() => expect(collection.create).not.toHaveBeenCalled());
   });
 
   it('clears duration when the contract type becomes indefinite or unknown', () => {
@@ -251,7 +242,7 @@ describe('Applications', () => {
 
     expect(contractType.value).toBe('');
     expect(duration.value).toBe('');
-    expect(duration.disabled).toBe(false);
+    expect(duration.disabled).toBe(true);
   });
 
   it('shows the contract type placeholder initially and submits unknown as empty', async () => {
@@ -289,10 +280,7 @@ describe('Applications', () => {
 
   it('shows the place and translated application types in the table', () => {
     renderApplications({
-      items: [
-        makeApplication(1),
-        makeApplication(2, { city: '', type: 'research' }),
-      ],
+      items: [makeApplication(1), makeApplication(2, { city: '', type: 'research' })],
     });
 
     expect(screen.getByText(LABELS.applications.table.place)).toBeTruthy();
@@ -335,7 +323,10 @@ describe('Applications', () => {
       target: { value: 'fixed' },
     });
 
-    expect(screen.getByPlaceholderText(LABELS.fields.conditionalDuration).disabled).toBe(false);
+    const durationInput = screen.getByPlaceholderText(`${LABELS.fields.conditionalDuration} *`);
+
+    expect(durationInput.disabled).toBe(false);
+    expect(durationInput.required).toBe(true);
   });
 
   it('updates the status from the table', () => {
@@ -398,9 +389,7 @@ describe('Applications', () => {
     });
     fireEvent.click(within(editDialog).getByRole('button', { name: LABELS.common.saveChanges }));
 
-    await waitFor(() =>
-      expect(collection.update).toHaveBeenCalledWith(1, { company: 'Globex' }),
-    );
+    await waitFor(() => expect(collection.update).toHaveBeenCalledWith(1, { company: 'Globex' }));
   });
 
   it('uses the country when a stored city is not a string', () => {
@@ -507,9 +496,7 @@ describe('Applications', () => {
   it('only offers allowed next statuses for pending applications', () => {
     renderApplications({ items: [makeApplication(1)] });
 
-    const options = within(
-      screen.getByDisplayValue(LABELS.statuses.application.pending),
-    )
+    const options = within(screen.getByDisplayValue(LABELS.statuses.application.pending))
       .getAllByRole('option')
       .map(option => option.value);
 
@@ -533,9 +520,7 @@ describe('Applications', () => {
       items: [makeApplication(1, { status: 'accepted' })],
     });
 
-    expect(
-      screen.getByDisplayValue(LABELS.statuses.application.accepted).disabled,
-    ).toBe(true);
+    expect(screen.getByDisplayValue(LABELS.statuses.application.accepted).disabled).toBe(true);
   });
 
   it('lists stale applications and suspends them', () => {

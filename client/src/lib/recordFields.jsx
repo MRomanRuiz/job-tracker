@@ -60,6 +60,7 @@ export const APPLICATION_FIELDS = [
     placeholder: LABELS.fields.conditionalDuration,
     type: 'number',
     min: 1,
+    step: 1,
     format: value => value ?? '—',
   },
   {

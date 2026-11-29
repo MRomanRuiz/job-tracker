@@ -54,11 +54,14 @@ function RecordForm({
       step,
     } = field;
 
+    const isDurationMonths = name === 'durationMonths';
+    const isRequired = required || (isDurationMonths && values.durationType === 'fixed');
+
     const props = {
       name,
-      required,
+      required: isRequired,
       id: name,
-      placeholder: required ? `${placeholder} *` : placeholder,
+      placeholder: isRequired ? `${placeholder} *` : placeholder,
       value: values[name],
       onChange: handleChange,
     };
@@ -89,7 +92,7 @@ function RecordForm({
           type={type}
           min={min}
           step={step}
-          disabled={field.name === 'durationMonths' && values.durationType === 'indefinite'}
+          disabled={field.name === 'durationMonths' && values.durationType !== 'fixed'}
         />
       );
     }

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiRequest } from '../api/apiRequest';
 import { LABELS } from '../lib/labels';
 import { replaceById } from '../lib/utils';
-const { TRACKED_FIELDS } = require('../../../../shared/constants.json');
+import sharedConstants from '../../../../shared/constants.json';
+const { TRACKED_FIELDS } = sharedConstants;
 
 export default function useCollection(name) {
   const [items, setItems] = useState([]);
