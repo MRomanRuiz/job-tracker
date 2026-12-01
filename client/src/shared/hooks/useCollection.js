@@ -140,5 +140,7 @@ export default function useCollection(name) {
     return true;
   };
 
-  return { items, staleItems, error, create, update, suspend, remove };
+  const clearError = () => setError('');
+
+  return { items, staleItems, error, clearError, create, update, suspend, remove };
 }

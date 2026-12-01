@@ -34,6 +34,24 @@ button {
   border-radius: 8px;
   background: #fff3f3;
   color: #b42318;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  position: relative;
+  text-align: center;
+}
+
+.api-error button {
+  position: absolute;
+  right: 14px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  padding: 0;
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
 }
 
 /* Header */
