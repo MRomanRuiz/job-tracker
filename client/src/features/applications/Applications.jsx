@@ -206,6 +206,7 @@ function Applications({ collection, showForm, onCloseForm }) {
             setNoteApplication(item);
           }}
           onDelete={handleDelete}
+          onStatusChange={(id, status) => update(id, { status })}
         />
       )}
 

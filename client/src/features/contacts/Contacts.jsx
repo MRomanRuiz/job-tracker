@@ -207,6 +207,7 @@ function Contacts({ collection, showForm, onCloseForm }) {
             setEditingContact(item);
           }}
           onDelete={handleDelete}
+          onStatusChange={(id, status) => update(id, { status })}
         />
       )}
 

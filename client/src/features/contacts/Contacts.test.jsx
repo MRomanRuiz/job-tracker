@@ -117,14 +117,15 @@ describe('Contacts', () => {
     fireEvent.keyDown(rows[1], { key: 'Enter' });
 
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Ana — Acme')).toBeTruthy();
+    expect(dialog.querySelector('h2')?.textContent).toBe('Ana');
+    expect(dialog.querySelector('.record-details-subtitle')?.textContent).toBe('Acme');
 
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
 
     fireEvent.click(rows[2]);
     expect(screen.getByRole('dialog')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: LABELS.common.closeDetails }));
+    fireEvent.click(screen.getByRole('button', { name: LABELS.common.close }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
@@ -227,10 +228,15 @@ describe('Contacts', () => {
     fireEvent.click(screen.getByRole('button', { name: LABELS.alerts.viewDetails }));
 
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Marta — Acme')).toBeTruthy();
-    expect(within(dialog).getByText(LABELS.fields.notes).parentElement.textContent).toBe(
-      `${LABELS.fields.notes}—`,
+    expect(dialog.querySelector('h2')?.textContent).toBe('Marta');
+    expect(dialog.querySelector('.record-details-subtitle')?.textContent).toBe('Acme');
+    const notesSection = [...dialog.querySelectorAll('.record-details-section')].find(
+      section =>
+        section.querySelector('.record-details-section-title')?.textContent ===
+        LABELS.recordDetails.notes,
     );
+
+    expect(notesSection.querySelector('.record-details-value')?.textContent).toBe('—');
     fireEvent.click(within(dialog).getByRole('button', { name: LABELS.alerts.suspend }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(collection.suspend).toHaveBeenCalledWith(3);
@@ -371,7 +377,10 @@ describe('Contacts', () => {
     fireEvent.click(screen.getByRole('button', { name: LABELS.common.saveChanges }));
 
     expect(collection.update).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog').textContent).toContain('Ana — Acme');
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelector('h2')?.textContent).toBe('Ana');
+    expect(dialog.querySelector('.record-details-subtitle')?.textContent).toBe('Acme');
   });
 
   it('deletes a contact after confirmation', async () => {

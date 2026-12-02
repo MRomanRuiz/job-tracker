@@ -363,10 +363,15 @@ describe('Applications', () => {
     fireEvent.keyDown(row, { key: ' ' });
 
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByText('Desarrollador — Acme 1')).toBeTruthy();
-    expect(within(dialog).getByText(LABELS.common.contractType).parentElement.textContent).toBe(
-      `${LABELS.common.contractType}${LABELS.fields.fixed}`,
+    expect(dialog.querySelector('h2')?.textContent).toBe('Desarrollador');
+    expect(dialog.querySelector('.record-details-subtitle')?.textContent).toBe('Acme 1');
+    const notesSection = [...dialog.querySelectorAll('.record-details-section')].find(
+      section =>
+        section.querySelector('.record-details-section-title')?.textContent ===
+        LABELS.recordDetails.notes,
     );
+
+    expect(notesSection.querySelector('.record-details-value')?.textContent).toBe('—');
 
     fireEvent.keyDown(dialog, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -412,7 +417,10 @@ describe('Applications', () => {
     fireEvent.click(screen.getByRole('button', { name: LABELS.common.saveChanges }));
 
     expect(collection.update).not.toHaveBeenCalled();
-    expect(screen.getByRole('dialog').textContent).toContain('Desarrollador — Acme 1');
+
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelector('h2')?.textContent).toBe('Desarrollador');
+    expect(dialog.querySelector('.record-details-subtitle')?.textContent).toBe('Acme 1');
   });
 
   it('closes application details from the backdrop but not from inside the dialog', () => {

@@ -171,6 +171,9 @@ const translations = {
     recordDetails: {
       applicationFallback: 'Candidatura',
       contactFallback: 'Contacto',
+      information: 'Información',
+      tracking: 'Seguimiento',
+      notes: 'Notas',
     },
     recordEdit: {
       applicationTitle: 'Editar candidatura',
@@ -352,6 +355,9 @@ const translations = {
     recordDetails: {
       applicationFallback: 'Application',
       contactFallback: 'Contact',
+      information: 'Information',
+      tracking: 'Tracking',
+      notes: 'Notes',
     },
     recordEdit: {
       applicationTitle: 'Edit application',

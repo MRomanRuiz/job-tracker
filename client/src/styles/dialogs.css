@@ -33,61 +33,113 @@
   background: var(--card-background, #fff);
   color: var(--text-color, #222);
   box-shadow: 0 12px 40px rgb(0 0 0 / 20%);
+  box-sizing: border-box;
 }
 
 .record-details-header {
-  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0 0 24px;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.record-details-heading {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
-  margin-bottom: 24px;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
 }
 
 .record-details-header h2 {
   margin: 0;
+  min-width: 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+  font-size: clamp(0.8rem, 2vw, 1.2rem);
+}
+
+.record-details-heading .status-badge {
+  flex-shrink: 0;
+}
+
+.record-details-title-group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.record-details-subtitle {
+  color: var(--text-muted, #777);
+  font-size: clamp(0.7rem, 1.5vw, 0.85rem);
+  font-weight: normal;
   overflow-wrap: anywhere;
 }
 
-.record-details-header p {
-  opacity: 0.7;
+/* Contenido agrupado */
+
+.record-details-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
-.record-details-grid {
+.record-details-section {
+  min-width: 0;
+}
+
+.record-details-section + .record-details-section {
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color, #e5e7eb);
+}
+
+.record-details-section-title {
+  margin: 0 0 14px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.record-details-section-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  column-gap: 24px;
+  row-gap: 16px;
 }
 
-.record-details-field {
+.record-details-content .record-details-field {
   min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--border-color, #e5e7eb);
-  border-radius: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
 }
 
-.record-details-field-wide {
+.record-details-content .record-details-field-wide {
   grid-column: 1 / -1;
 }
 
-.record-details-label {
+.record-details-content .record-details-label {
   display: block;
-  margin-bottom: 6px;
-  font-size: 0.85rem;
-  opacity: 0.7;
+  margin-bottom: 4px;
+  color: var(--text-muted, #777);
+  font-size: 0.8rem;
+  font-weight: 400;
 }
 
-.record-details-value {
+.record-details-content .record-details-value {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+  font-size: 0.95rem;
+  line-height: 1.45;
 }
 
-.record-details-actions {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
+/* Alerta */
 
 .record-details-alert {
   display: flex;
@@ -95,6 +147,67 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 20px;
+}
+
+/* Acciones */
+
+.delete-button {
+  background-color: #dc2626;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 14px;
+  transition: background-color 0.2s ease;
+}
+
+.delete-button:hover {
+  background-color: #b91c1c;
+}
+
+.record-edit-form .record-details-actions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.record-details:not(.record-edit-form) .record-details-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color, #e5e7eb);
+}
+
+.record-details-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Eliminar como acción secundaria */
+
+.record-details:not(.record-edit-form) .delete-button {
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #dc2626;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: background-color 0.2s ease;
+}
+
+.record-details:not(.record-edit-form) .delete-button:hover {
+  background: rgb(220 38 38 / 8%);
 }
 
 /* Ajustes responsive */
@@ -114,31 +227,9 @@
   }
 }
 
-@media (max-width: 600px) {
-  .record-form-row {
-    flex-wrap: wrap;
-  }
-
-  .record-form-field {
-    flex: 1 1 100%;
-  }
-
-  .optional-fields-toggle {
-    flex: 0 0 36px;
-  }
-
-  .record-details-backdrop {
-    padding: 10px;
-  }
-
-  .record-details {
-    padding: 16px;
-    max-height: 95vh;
-  }
-
-  .record-details-grid {
-    grid-template-columns: 1fr;
-  }
+.record-details-value-empty {
+  color: var(--text-muted, #777);
+  font-style: italic;
 }
 
 /* ===== Formulario de edición ===== */
@@ -234,15 +325,6 @@
   border-color: #d1d5db;
 }
 
-.record-edit-form .record-details-actions {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 18px;
-}
-
 .record-edit-form .record-details-actions button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -258,51 +340,44 @@
   font-size: 0.9rem;
 }
 
-@media (max-width: 560px) {
-  .record-edit-form {
-    width: calc(100vw - 24px);
-    max-height: 92vh;
+@media (max-width: 600px) {
+  .record-form-row {
+    flex-wrap: wrap;
+  }
+
+  .record-form-field {
+    flex: 1 1 100%;
+  }
+
+  .optional-fields-toggle {
+    flex: 0 0 36px;
+  }
+
+  .record-details-backdrop {
+    padding: 10px;
+  }
+
+  .record-details {
     padding: 16px;
+    max-height: 95vh;
   }
 
-  .record-edit-form .record-details-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 15px;
+  .record-details-section-grid {
+    column-gap: 16px;
+    row-gap: 14px;
   }
 
-  .record-edit-form .record-details-field-wide {
-    grid-column: auto;
+  .record-details-content {
+    gap: 16px;
   }
 
-  .record-edit-form .record-details-actions {
-    flex-direction: row;
+  .record-details-section + .record-details-section {
+    padding-top: 14px;
   }
 
-  .record-edit-form .record-details-actions button {
-    width: auto;
+  .record-details:not(.record-edit-form) .record-details-actions {
+    margin-top: 20px;
   }
-}
-
-.record-details-actions-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.delete-button {
-  background-color: #dc2626;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  padding: 10px 16px;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 14px;
-  transition: background-color 0.2s ease;
-}
-
-.delete-button:hover {
-  background-color: #b91c1c;
 }
 
 .delete-confirm-backdrop {
