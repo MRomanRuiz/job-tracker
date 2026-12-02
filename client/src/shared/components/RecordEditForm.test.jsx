@@ -36,11 +36,12 @@ const renderEditForm = ({
   kind = 'application',
   onSave = vi.fn().mockResolvedValue(true),
   onClose = vi.fn(),
+  onSaved = vi.fn(),
 } = {}) => {
   const result = render(
-    <RecordEditForm item={item} kind={kind} onSave={onSave} onClose={onClose} />,
+    <RecordEditForm item={item} kind={kind} onSave={onSave} onClose={onClose} onSaved={onSaved} />,
   );
-  return { ...result, onSave, onClose };
+  return { ...result, onSave, onClose, onSaved };
 };
 
 describe('RecordEditForm', () => {
@@ -126,7 +127,7 @@ describe('RecordEditForm', () => {
   });
 
   it('preserves the contact date when saving other changed fields', async () => {
-    const { onSave, onClose } = renderEditForm({ item: contact, kind: 'contact' });
+    const { onSave, onSaved } = renderEditForm({ item: contact, kind: 'contact' });
     const dialog = screen.getByRole('dialog');
 
     fireEvent.change(within(dialog).getByLabelText(LABELS.fields.name), {
@@ -143,11 +144,14 @@ describe('RecordEditForm', () => {
         notes: 'Seguimiento',
       }),
     );
-    expect(onClose).toHaveBeenCalledWith({
-      ...contact,
-      contact: 'Eva',
-      notes: 'Seguimiento',
-    });
+
+    await waitFor(() =>
+      expect(onSaved).toHaveBeenCalledWith({
+        ...contact,
+        contact: 'Eva',
+        notes: 'Seguimiento',
+      }),
+    );
   });
 
   it('converts editable date values to ISO timestamps, including an empty date', async () => {
@@ -196,7 +200,7 @@ describe('RecordEditForm', () => {
       ],
     };
     const onSave = vi.fn().mockResolvedValue(savedRecord);
-    const { onClose } = renderEditForm({ onSave });
+    const { onSaved } = renderEditForm({ onSave });
     const dialog = screen.getByRole('dialog');
 
     fireEvent.change(within(dialog).getByLabelText(LABELS.fields.company), {
@@ -204,7 +208,7 @@ describe('RecordEditForm', () => {
     });
     fireEvent.click(within(dialog).getByRole('button', { name: LABELS.common.saveChanges }));
 
-    await waitFor(() => expect(onClose).toHaveBeenCalledWith(savedRecord));
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith(savedRecord));
   });
 
   it('closes without saving when submitted values have not changed', () => {
@@ -322,12 +326,18 @@ describe('RecordEditForm', () => {
 
     expect(within(dialog).getByRole('button', { name: LABELS.common.saving }).disabled).toBe(true);
     expect(within(dialog).getByLabelText(LABELS.fields.company).disabled).toBe(true);
+
+    const cancelButton = within(dialog).getByRole('button', {
+      name: LABELS.common.cancel,
+    });
+    expect(cancelButton.disabled).toBe(true);
+
     fireEvent.mouseDown(dialog.parentElement);
-    fireEvent.click(within(dialog).getByRole('button', { name: LABELS.common.closeForm }));
+    fireEvent.click(cancelButton);
     expect(onClose).not.toHaveBeenCalled();
 
     resolveSave(true);
-    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    await waitFor(() => expect(onClose).not.toHaveBeenCalled());
   });
 
   it('closes from the backdrop and cancel button when not saving', () => {

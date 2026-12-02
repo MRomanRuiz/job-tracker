@@ -39,7 +39,7 @@ const renderStaleApplication = application => (
     </span>
     <span title={application.position}>{application.position}</span>
     <span>{LABELS.applicationTypes[application.type] || application.type}</span>
-    <span className="stale-date">{formatDate(application.appliedAt)}</span>
+    <span>{formatDate(application.appliedAt)}</span>
   </>
 );
 

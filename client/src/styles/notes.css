@@ -92,15 +92,6 @@
   }
 }
 
-.record-details-header > div {
-  padding: 0 44px;
-  text-align: center;
-}
-
-.record-details-alert > div {
-  flex: 1;
-}
-
 .note-popup-header {
   display: flex;
   align-items: flex-start;
@@ -170,26 +161,6 @@
   line-height: 1.5;
   resize: vertical;
   outline: none;
-}
-
-.toolbar input:focus,
-.toolbar select:focus {
-  border-color: #9ca3af;
-  box-shadow: 0 0 0 2px rgba(17, 24, 39, 0.05);
-}
-
-.record-form-field input:focus,
-.record-form-field textarea:focus,
-.record-form-field select:focus {
-  outline: none;
-  border-color: #9ca3af;
-  box-shadow: 0 0 0 2px rgba(17, 24, 39, 0.05);
-}
-
-.record-form-field select:has(option[value='']:checked) {
-  color: #6b7280;
-  font-weight: 400;
-  font-size: inherit;
 }
 
 .note-popup-body textarea:focus {

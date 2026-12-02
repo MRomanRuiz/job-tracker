@@ -105,7 +105,7 @@ function RecordForm({
   };
 
   return (
-    <div className="form-container">
+    <div>
       <h2>{title}</h2>
 
       <form onSubmit={handleSubmit}>

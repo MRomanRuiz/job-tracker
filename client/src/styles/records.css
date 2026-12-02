@@ -220,6 +220,20 @@
   resize: vertical;
 }
 
+.record-form-field input:focus,
+.record-form-field textarea:focus,
+.record-form-field select:focus {
+  outline: none;
+  border-color: #9ca3af;
+  box-shadow: 0 0 0 2px rgba(17, 24, 39, 0.05);
+}
+
+.record-form-field select:has(option[value='']:checked) {
+  color: #6b7280;
+  font-weight: 400;
+  font-size: inherit;
+}
+
 .form-actions {
   display: flex;
   justify-content: center;
@@ -295,17 +309,6 @@
   border: 1px solid #e5e7eb;
   border-radius: 8px;
   overflow: hidden;
-}
-
-.delete-confirm h2 {
-  margin: 0 0 12px;
-  font-size: 1.25rem;
-}
-
-.record-details-header > button {
-  position: absolute;
-  top: 0;
-  right: 0;
 }
 
 .stale-row {

@@ -234,16 +234,6 @@ function RecordEditForm({ item, kind, onSave, onClose, onSaved }) {
       >
         <header className="record-details-header">
           <h2 id="record-edit-title">{title}</h2>
-
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={onClose}
-            disabled={isSaving}
-            aria-label={LABELS.common.closeForm}
-          >
-            ✕
-          </button>
         </header>
 
         <form onSubmit={handleSubmit}>

@@ -38,7 +38,7 @@ const renderStaleContact = contact => (
       {contact.contact}
     </span>
     <span title={contact.institution}>{contact.institution}</span>
-    <span className="stale-date">{formatDate(contact.contactedAt)}</span>
+    <span>{formatDate(contact.contactedAt)}</span>
   </>
 );
 

@@ -204,6 +204,12 @@ main {
   outline: none;
 }
 
+.toolbar input:focus,
+.toolbar select:focus {
+  border-color: #9ca3af;
+  box-shadow: 0 0 0 2px rgba(17, 24, 39, 0.05);
+}
+
 .header-actions {
   display: flex;
   gap: 12px;

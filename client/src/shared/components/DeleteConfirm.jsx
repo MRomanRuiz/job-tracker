@@ -20,15 +20,12 @@ function DeleteConfirm({ title = LABELS.deleteConfirm.title, message, onConfirm,
         aria-labelledby="delete-confirm-title"
         aria-describedby="delete-confirm-message"
       >
-        <div className="delete-confirm-content">
-          <div className="delete-confirm-icon" aria-hidden="true">
-            ⚠️
-          </div>
-
-          <div className="delete-confirm-text">
-            <h2 id="delete-confirm-title">{title}</h2>
-            <p id="delete-confirm-message">{message}</p>
-          </div>
+        <div className="delete-confirm-icon" aria-hidden="true">
+          ⚠️
+        </div>
+        <div>
+          <h2 id="delete-confirm-title">{title}</h2>
+          <p id="delete-confirm-message">{message}</p>
         </div>
 
         <div className="delete-confirm-actions">

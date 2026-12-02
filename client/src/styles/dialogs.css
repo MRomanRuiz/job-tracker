@@ -44,6 +44,17 @@
   box-sizing: border-box;
 }
 
+.record-details-header > div {
+  padding: 0 44px;
+  text-align: center;
+}
+
+.record-details-header > button {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
 .record-details-heading {
   display: flex;
   align-items: center;
@@ -149,6 +160,10 @@
   margin-bottom: 20px;
 }
 
+.record-details-alert > div {
+  flex: 1;
+}
+
 /* Acciones */
 
 .delete-button {
@@ -249,6 +264,11 @@
   justify-content: space-between;
   gap: 16px;
   margin-bottom: 20px;
+}
+
+.delete-confirm h2 {
+  margin: 0 0 12px;
+  font-size: 1.25rem;
 }
 
 .record-edit-form .record-details-header h2 {
