@@ -154,7 +154,7 @@ function RecordField({ field, options, form, item, hasStatusTransitions, isSavin
   );
 }
 
-function RecordEditForm({ item, kind, onSave, onClose }) {
+function RecordEditForm({ item, kind, onSave, onClose, onSaved }) {
   const [form, setForm] = useState(() => getInitialValues(item));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
@@ -210,7 +210,7 @@ function RecordEditForm({ item, kind, onSave, onClose }) {
         return;
       }
 
-      onClose(typeof result === 'object' && result !== null ? result : { ...item, ...changes });
+      onSaved(typeof result === 'object' && result !== null ? result : { ...item, ...changes });
     } catch (err) {
       setError(err?.message || LABELS.recordEdit.genericError);
     } finally {

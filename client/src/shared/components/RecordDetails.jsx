@@ -205,12 +205,12 @@ function RecordDetails({
           </button>
 
           <div className="record-details-actions-right">
-            <button type="button" className="secondary-button" onClick={onClose}>
-              {LABELS.common.close}
-            </button>
-
             <button type="button" className="primary-button" onClick={() => onEdit?.(item)}>
               {LABELS.common.edit}
+            </button>
+
+            <button type="button" className="secondary-button" onClick={onClose}>
+              {LABELS.common.close}
             </button>
           </div>
         </footer>

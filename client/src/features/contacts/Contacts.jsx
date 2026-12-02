@@ -216,9 +216,13 @@ function Contacts({ collection, showForm, onCloseForm }) {
           item={editingContact}
           kind="contact"
           onSave={update}
-          onClose={updatedItem => {
+          onClose={() => {
             setEditingContact(null);
-            setSelectedContact(updatedItem ?? editingContact);
+            setSelectedContact(editingContact);
+          }}
+          onSaved={updatedItem => {
+            setEditingContact(null);
+            setSelectedContact(updatedItem);
           }}
         />
       )}

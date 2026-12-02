@@ -215,9 +215,13 @@ function Applications({ collection, showForm, onCloseForm }) {
           item={editingApplication}
           kind="application"
           onSave={update}
-          onClose={updatedItem => {
+          onClose={() => {
             setEditingApplication(null);
-            setSelectedApplication(updatedItem ?? editingApplication);
+            setSelectedApplication(editingApplication);
+          }}
+          onSaved={updatedItem => {
+            setEditingApplication(null);
+            setSelectedApplication(updatedItem);
           }}
         />
       )}
