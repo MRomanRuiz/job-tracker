@@ -270,24 +270,16 @@ describe('record validation helpers', () => {
     );
   });
 
-  it('allows notes updates without validating the complete contact', () => {
-    assert.deepEqual(
-      parseContactChanges(
-        { notes: 'New notes' },
-        validContact({ email: '', contactedAt: 'invalid-date' }),
-      ),
-      { notes: 'New notes' },
-    );
+  it('allows notes updates when the complete contact is valid', () => {
+    assert.deepEqual(parseContactChanges({ notes: 'New notes' }, validContact()), {
+      notes: 'New notes',
+    });
   });
 
-  it('allows valid status updates without validating the complete contact', () => {
-    assert.deepEqual(
-      parseContactChanges(
-        { status: 'in_conversation' },
-        validContact({ email: '', contactedAt: 'invalid-date' }),
-      ),
-      { status: 'in_conversation' },
-    );
+  it('allows valid status updates when the complete contact is valid', () => {
+    assert.deepEqual(parseContactChanges({ status: 'in_conversation' }, validContact()), {
+      status: 'in_conversation',
+    });
   });
 
   it('reports missing and non-string date and enum fields', () => {
@@ -415,15 +407,19 @@ describe('record validation helpers', () => {
     );
   });
 
-  it('rejects indefinite duration with months', () => {
-    assert.throws(
-      () =>
-        parseApplicationChanges(
-          { durationType: 'indefinite' },
-          validApplication({ durationType: 'fixed', durationMonths: 12 }),
-        ),
-      HttpError,
+  it('clears durationMonths when durationType is indefinite', () => {
+    const result = parseApplicationChanges(
+      {
+        durationType: 'indefinite',
+      },
+      validApplication({
+        durationType: 'fixed',
+        durationMonths: 12,
+      }),
     );
+
+    assert.equal(result.durationType, 'indefinite');
+    assert.equal(result.durationMonths, null);
   });
 
   it('accepts unspecified duration without months', () => {
@@ -460,8 +456,9 @@ describe('record validation helpers', () => {
 
   it('parseApplication accepts scheduledAt', () => {
     const scheduledAt = '2026-11-25T10:00:00.000Z';
+    const status = 'interview';
 
-    const result = parseApplication(validApplication({ scheduledAt }));
+    const result = parseApplication(validApplication({ scheduledAt, status }));
 
     assert.equal(result.scheduledAt, scheduledAt);
   });
@@ -641,6 +638,20 @@ describe('record validation helpers', () => {
         );
         return true;
       },
+    );
+  });
+
+  it('should not consider an interview with an invalid scheduledAt as scheduled', () => {
+    const record = {
+      status: 'interview',
+      scheduledAt: 'invalid-date',
+      appliedAt: '2026-01-01T10:00:00.000Z',
+      history: [],
+    };
+
+    assert.equal(
+      isStaleRecord(record, ALERTABLE_STATUSES, new Date('2026-02-15T10:00:00.000Z')),
+      true,
     );
   });
 });

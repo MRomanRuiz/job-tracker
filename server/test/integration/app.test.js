@@ -30,6 +30,7 @@ const validApplication = (overrides = {}) => ({
   type: 'research',
   appliedAt: RECENT_DATE,
   scheduledAt: null,
+
   ...overrides,
 });
 
@@ -304,13 +305,13 @@ describe('applications', () => {
 
   it('creates an application with a server-generated numeric ID', async () => {
     const { status, body } = await request('POST', '/api/applications', {
-      body: validApplication({ scheduledAt: '2026-11-25T10:00:00.000Z' }),
+      body: validApplication(),
     });
 
     assert.equal(status, 201);
     assert.equal(typeof body.id, 'number');
     assert.match(body.appliedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
-    assert.equal(body.scheduledAt, '2026-11-25T10:00:00.000Z');
+    assert.equal(body.scheduledAt, null);
     assert.equal(body.status, 'pending');
     assert.equal(body._id, undefined);
 
@@ -379,6 +380,27 @@ describe('applications', () => {
       assert.equal(response.status, 400);
       assert.ok(response.body.details.some(detail => detail.field === 'country'));
     }
+  });
+
+  it('clears durationMonths when changing durationType to indefinite', async () => {
+    const created = await request('POST', '/api/applications', {
+      body: validApplication({
+        durationType: 'fixed',
+        durationMonths: 12,
+      }),
+    });
+
+    assert.equal(created.status, 201);
+
+    const { status, body } = await request('PATCH', `/api/applications/${created.body.id}`, {
+      body: {
+        durationType: 'indefinite',
+      },
+    });
+
+    assert.equal(status, 200);
+    assert.equal(body.durationType, 'indefinite');
+    assert.equal(body.durationMonths, null);
   });
 
   it('updates an application status', async () => {
@@ -598,7 +620,6 @@ describe('applications', () => {
       { durationType: 'temporary' },
       { durationMonths: 0 },
       { durationMonths: 1.5 },
-      { durationType: 'indefinite', durationMonths: 12 },
       { scheduledAt: '2026-02-31T00:00:00.000Z' },
       { scheduledAt: '2026-11-25' },
       { scheduledAt: 123 },
@@ -858,7 +879,6 @@ describe('contacts', () => {
       body: {
         ...validContact({
           institution: 'Gamma',
-          scheduledAt: '2026-11-25T10:00:00.000Z',
         }),
       },
     });
@@ -869,7 +889,6 @@ describe('contacts', () => {
     assert.equal(body.status, 'pending');
     assert.equal(body._id, undefined);
     assert.equal(body.institution, 'Gamma');
-    assert.equal(body.scheduledAt, '2026-11-25T10:00:00.000Z');
     assert.match(body.contactedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
 
     const { body: list } = await request('GET', '/api/contacts');
@@ -1445,7 +1464,6 @@ describe('CORS', () => {
       const application = await request('POST', '/api/applications', {
         body: validApplication({
           appliedAt: '2020-01-01T00:00:00.000Z',
-          scheduledAt: '2020-01-01T00:00:00.000Z',
           status: 'accepted',
         }),
       });

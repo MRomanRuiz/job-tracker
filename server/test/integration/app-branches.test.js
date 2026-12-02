@@ -9,19 +9,28 @@ const { createApp } = require('../../src/app');
 const records = {
   applications: {
     id: 1,
+    company: 'Acme',
+    position: 'Developer',
+    type: 'industry',
+    country: 'España',
     appliedAt: '2020-01-01T00:00:00.000Z',
+    durationType: '',
+    durationMonths: null,
     status: 'pending',
+    scheduledAt: null,
+    notes: '',
   },
   contacts: {
-    id: 1,
-    contactedAt: '2020-01-01T00:00:00.000Z',
     contact: 'Ana',
     email: 'ana@example.com',
     institution: 'Acme',
     country: 'España',
+    department: '',
+    city: '',
+    notes: '',
+    contactedAt: '2026-01-01T10:00:00.000Z',
     scheduledAt: null,
     status: 'pending',
-    notes: '',
   },
 };
 

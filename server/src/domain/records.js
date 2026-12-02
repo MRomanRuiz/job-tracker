@@ -215,15 +215,6 @@ const validateTextField = (field, value, required = false) => {
   return [];
 };
 
-const utcDay = value => {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-
-  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-};
-
 const isOlderThanStaleLimit = (date, now = new Date()) => {
   if (!isValidDate(date)) {
     return false;
@@ -264,7 +255,7 @@ const getStaleActivityDate = record => {
 };
 
 const hasScheduledInterview = record =>
-  record.status === 'interview' && Boolean(record.scheduledAt);
+  record.status === 'interview' && isValidDate(record.scheduledAt);
 
 const canBeSuspendedAsStale = (record, alertableStatuses, now = new Date()) => {
   if (!alertableStatuses.includes(record.status) || hasScheduledInterview(record)) {
@@ -482,7 +473,7 @@ const validateApplicationFields = (application, allowedStatuses, existingDetails
     ...validateDateField('appliedAt', application.appliedAt),
     ...validateEnumField('status', application.status, allowedStatuses, 'Status'),
     ...validateApplicationDuration(application.durationType, application.durationMonths),
-    ...validateOptionalDateField('scheduledAt', application.scheduledAt),
+    ...validateScheduledAtForStatus(application.status, application.scheduledAt, 'interview'),
   ];
 
   if (details.length > 0) {
@@ -500,9 +491,7 @@ const validateContactFields = (contact, existingDetails = []) => {
     ...validateRequiredFields(contact, REQUIRED_CONTACT_FIELDS, CONTACT_LABELS, existingDetails),
     ...validateEnumField('status', contact.status, ALLOWED_CONTACT_STATUSES, 'Status'),
     ...validateDateField('contactedAt', contact.contactedAt),
-    ...(contact.status === 'follow_up'
-      ? validateDateField('scheduledAt', contact.scheduledAt)
-      : validateOptionalDateField('scheduledAt', contact.scheduledAt)),
+    ...validateScheduledAtForStatus(contact.status, contact.scheduledAt, 'follow_up'),
   ];
 
   if (details.length > 0) {
@@ -691,15 +680,13 @@ const validateApplicationChanges = (changes, currentApplication, details) => {
     );
   }
 
-  if (Object.keys(changes).some(field => !['status', 'notes', 'scheduledAt'].includes(field))) {
-    validateApplicationFields(
-      {
-        ...currentApplication,
-        ...changes,
-      },
-      ALLOWED_APPLICATION_RECORD_STATUSES,
-    );
-  }
+  validateApplicationFields(
+    {
+      ...currentApplication,
+      ...changes,
+    },
+    ALLOWED_APPLICATION_RECORD_STATUSES,
+  );
 };
 
 const parseApplicationChanges = (body, currentApplication) => {
@@ -707,6 +694,10 @@ const parseApplicationChanges = (body, currentApplication) => {
 
   const details = validateAllowedFields(body, APPLICATION_FIELDS);
   const changes = collectApplicationChanges(body, details);
+
+  if (changes.durationType === 'indefinite') {
+    changes.durationMonths = null;
+  }
 
   validateApplicationScheduleChanges(changes, currentApplication, details);
   validateApplicationChanges(changes, currentApplication, details);
@@ -802,12 +793,10 @@ const parseContactChanges = (body, currentContact) => {
     );
   }
 
-  if (Object.keys(changes).some(field => !['status', 'notes'].includes(field))) {
-    validateContactFields({
-      ...currentContact,
-      ...changes,
-    });
-  }
+  validateContactFields({
+    ...currentContact,
+    ...changes,
+  });
 
   return changes;
 };
