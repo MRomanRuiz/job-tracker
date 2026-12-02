@@ -1,9 +1,9 @@
-import { useEffect } from 'react';
 import { getRecordFields } from '../../lib/recordFields';
 import { LABELS } from '../lib/labels';
 import RecordTimeline from './RecordTimeline';
 import StatusSelect from './StatusSelect';
 import sharedConstants from '../../../../shared/constants.json';
+import { useModalEscape } from '../hooks/useModalEscape';
 
 function getRecordDetailsTitle(item, kind) {
   if (kind === 'application') {
@@ -63,22 +63,6 @@ function isRecordFieldVisible(field, item) {
 
   const value = item[field.name];
   return value !== null && value !== undefined && value !== '';
-}
-
-function setupRecordDetailsKeyListener(item, onClose) {
-  if (!item) {
-    return undefined;
-  }
-
-  const handleKeyDown = event => {
-    if (event.key === 'Escape' && !event.defaultPrevented) {
-      onClose();
-    }
-  };
-
-  globalThis.addEventListener('keydown', handleKeyDown);
-
-  return () => globalThis.removeEventListener('keydown', handleKeyDown);
 }
 
 function RecordDetailsHeading({ item, title, kind, onStatusChange }) {
@@ -175,7 +159,7 @@ function RecordDetails({
   onDelete,
   onStatusChange,
 }) {
-  useEffect(() => setupRecordDetailsKeyListener(item, onClose), [item, onClose]);
+  useModalEscape(onClose, Boolean(item));
 
   if (!item) {
     return null;

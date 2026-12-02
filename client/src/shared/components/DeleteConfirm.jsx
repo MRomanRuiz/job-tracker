@@ -1,22 +1,8 @@
-import { useEffect } from 'react';
+import { useModalEscape } from '../hooks/useModalEscape';
 import { LABELS } from '../lib/labels';
 
 function DeleteConfirm({ title = LABELS.deleteConfirm.title, message, onConfirm, onCancel }) {
-  useEffect(() => {
-    const handleKeyDown = event => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        onCancel();
-      }
-    };
-
-    globalThis.addEventListener('keydown', handleKeyDown, true);
-
-    return () => {
-      globalThis.removeEventListener('keydown', handleKeyDown, true);
-    };
-  }, [onCancel]);
+  useModalEscape(onCancel);
 
   return (
     <div
