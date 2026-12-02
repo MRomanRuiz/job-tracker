@@ -71,12 +71,13 @@ function setupRecordDetailsKeyListener(item, onClose) {
   }
 
   const handleKeyDown = event => {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !event.defaultPrevented) {
       onClose();
     }
   };
 
   globalThis.addEventListener('keydown', handleKeyDown);
+
   return () => globalThis.removeEventListener('keydown', handleKeyDown);
 }
 
@@ -220,12 +221,12 @@ function RecordDetails({
           </button>
 
           <div className="record-details-actions-right">
-            <button type="button" className="primary-button" onClick={() => onEdit?.(item)}>
-              {LABELS.common.edit}
-            </button>
-
             <button type="button" className="secondary-button" onClick={onClose}>
               {LABELS.common.close}
+            </button>
+
+            <button type="button" className="primary-button" onClick={() => onEdit?.(item)}>
+              {LABELS.common.edit}
             </button>
           </div>
         </footer>
