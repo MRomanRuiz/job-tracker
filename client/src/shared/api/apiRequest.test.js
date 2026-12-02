@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { apiRequest } from './apiRequest';
+import { ApiError, apiRequest } from './apiRequest';
 import { LABELS } from '../lib/labels';
 
 afterEach(() => {
@@ -126,5 +126,99 @@ describe('apiRequest', () => {
     await expect(apiRequest('/contacts')).rejects.toThrow(
       LABELS.common.httpError.replace('{status}', '503'),
     );
+  });
+
+  it('throws an internal_error preserving all server error information', async () => {
+    const responseData = {
+      message: 'Invalid contact',
+      description: 'The contact data contains validation errors.',
+      details: [
+        { field: 'email', message: 'Must be a valid email address' },
+        { field: 'contact', message: 'Contact name is required' },
+      ],
+    };
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 422,
+        json: async () => responseData,
+      }),
+    );
+
+    try {
+      await apiRequest('/contacts');
+      throw new Error('Expected apiRequest to throw');
+    } catch (error) {
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error.name).toBe('internal_error');
+      expect(error.message).toBe(
+        'email: Must be a valid email address; contact: Contact name is required',
+      );
+      expect(error.description).toBe('The contact data contains validation errors.');
+      expect(error.details).toEqual(responseData.details);
+      expect(error.status).toBe(422);
+    }
+  });
+
+  it('preserves the server description when there are no validation details', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 404,
+        json: async () => ({
+          message: 'Contact not found',
+          description: 'The requested contact does not exist.',
+        }),
+      }),
+    );
+
+    await expect(apiRequest('/contacts/999')).rejects.toMatchObject({
+      name: 'internal_error',
+      message: 'Contact not found',
+      description: 'The requested contact does not exist.',
+      details: [],
+      status: 404,
+    });
+  });
+
+  it('preserves the HTTP status when the error response contains invalid JSON', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 500,
+        json: () => Promise.reject(new Error('Invalid JSON')),
+      }),
+    );
+
+    await expect(apiRequest('/contacts')).rejects.toMatchObject({
+      name: 'internal_error',
+      description: undefined,
+      details: [],
+      status: 500,
+    });
+  });
+
+  it('uses the server message when there are no validation details', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        status: 400,
+        json: async () => ({
+          message: 'Invalid JSON',
+        }),
+      }),
+    );
+
+    await expect(apiRequest('/contacts')).rejects.toMatchObject({
+      name: 'internal_error',
+      message: 'Invalid JSON',
+      details: [],
+      status: 400,
+    });
   });
 });

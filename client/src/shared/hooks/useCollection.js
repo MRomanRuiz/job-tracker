@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { apiRequest } from '../api/apiRequest';
 import { LABELS } from '../lib/labels';
 import { replaceById } from '../lib/utils';
+import sharedConstants from '../../../../shared/constants.json';
+const { TRACKED_FIELDS } = sharedConstants;
 
 export default function useCollection(name) {
   const [items, setItems] = useState([]);
@@ -41,12 +43,14 @@ export default function useCollection(name) {
   }, [name, request]);
 
   useEffect(() => {
-    void request().then(data => {
-      if (data) {
-        setItems(data[name]);
-        setError('');
-      }
-    }).catch(reportError);
+    void request()
+      .then(data => {
+        if (data) {
+          setItems(data[name]);
+          setError('');
+        }
+      })
+      .catch(reportError);
 
     void loadStale().catch(reportError);
   }, [name, request, loadStale, reportError]);
@@ -100,7 +104,9 @@ export default function useCollection(name) {
   const update = async (id, changes) => {
     const updated = await replace(`/${id}`, changes, { throwErrors: true });
 
-    if (updated && changes.status !== undefined) {
+    const affectsStale = Object.keys(changes).some(field => TRACKED_FIELDS.includes(field));
+
+    if (updated && affectsStale) {
       void loadStale().catch(reportError);
     }
 
@@ -134,5 +140,7 @@ export default function useCollection(name) {
     return true;
   };
 
-  return { items, staleItems, error, create, update, suspend, remove };
+  const clearError = () => setError('');
+
+  return { items, staleItems, error, clearError, create, update, suspend, remove };
 }

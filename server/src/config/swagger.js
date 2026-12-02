@@ -307,7 +307,7 @@ const spec = {
 
   info: {
     title: 'Job Tracker API',
-    version: '2.0.3',
+    version: '2.0.4',
     description: 'REST API for managing job applications and professional contacts.',
   },
 

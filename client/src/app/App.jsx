@@ -24,9 +24,19 @@ function App() {
       <Header view={view} onSwitchView={changeView} onNew={() => setShowForm(true)} />
 
       {errors.length > 0 && (
-        <p className="api-error" role="alert">
-          {errors.join(' ')}
-        </p>
+        <div className="api-error" role="alert">
+          <span>{errors.join(' ')}</span>
+          <button
+            type="button"
+            onClick={() => {
+              applications.clearError();
+              contacts.clearError();
+            }}
+            aria-label="Cerrar mensaje de error"
+          >
+            x
+          </button>
+        </div>
       )}
 
       <div hidden={view !== 'applications'}>
