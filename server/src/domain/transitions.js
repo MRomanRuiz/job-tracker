@@ -1,13 +1,14 @@
 const { HTTP_STATUS, HttpError } = require('./httpError');
 const { RECORD_STATUSES, RECORD_TRANSITIONS } = require('../../../shared/constants.json');
+
 const APPLICATION_TRANSITIONS = RECORD_TRANSITIONS.application;
 const CONTACT_TRANSITIONS = RECORD_TRANSITIONS.contact;
 
-const isContactTransitionStatus = status =>
-  ALLOWED_CONTACT_STATUSES.has(status) || status === RECORD_STATUSES.suspended;
-
 const ALLOWED_CONTACT_STATUSES = new Set(RECORD_STATUSES.contact);
 const ALLOWED_APPLICATION_STATUSES = new Set(RECORD_STATUSES.application);
+
+const isContactTransitionStatus = status =>
+  ALLOWED_CONTACT_STATUSES.has(status) || status === RECORD_STATUSES.suspended;
 
 const canTransitionContact = (currentStatus, nextStatus) =>
   isContactTransitionStatus(currentStatus) &&

@@ -1,7 +1,10 @@
+const { RECORD_STATUSES } = require('../../../shared/constants.json');
+
 const dateTime = {
   type: 'string',
   format: 'date-time',
   pattern: String.raw`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$`,
+  description: 'ISO 8601 UTC timestamp with milliseconds.',
   example: '2026-01-15T10:30:00.000Z',
 };
 
@@ -35,7 +38,7 @@ const recordId = {
   name: 'id',
   in: 'path',
   required: true,
-  description: 'Numeric ID of the record',
+  description: 'Numeric record ID represented as a string.',
   schema: {
     type: 'string',
     example: '1',
@@ -43,49 +46,90 @@ const recordId = {
 };
 
 const applicationProperties = {
-  company: { type: 'string', example: 'OpenAI' },
-  position: { type: 'string', example: 'Software Engineer' },
-  city: { type: 'string', example: 'London' },
-  country: { type: 'string', example: 'United Kingdom' },
+  company: {
+    type: 'string',
+    example: 'OpenAI',
+  },
+  position: {
+    type: 'string',
+    example: 'Software Engineer',
+  },
+  city: {
+    type: 'string',
+    example: 'London',
+  },
+  country: {
+    type: 'string',
+    example: 'United Kingdom',
+  },
   type: {
     type: 'string',
     enum: ['industry', 'research'],
     example: 'industry',
   },
-  notes: { type: 'string', example: 'Follow up next week' },
+  notes: {
+    type: 'string',
+    example: 'Follow up next week',
+  },
   appliedAt: dateTime,
   scheduledAt: nullableDateTime,
   durationType: {
     type: 'string',
     enum: ['', 'fixed', 'indefinite'],
+    default: '',
+    description: 'Employment duration type. An empty string represents an unspecified duration.',
     example: 'fixed',
   },
   durationMonths: {
     type: ['integer', 'null'],
     minimum: 1,
+    default: null,
+    description:
+      'Must be a positive integer for fixed duration. Must be null for indefinite or unspecified duration.',
     example: 12,
   },
   status: {
     type: 'string',
-    enum: ['pending', 'interview', 'offer', 'accepted', 'declined', 'rejected'],
+    enum: RECORD_STATUSES.application,
     default: 'pending',
     example: 'pending',
   },
 };
 
 const contactProperties = {
-  contact: { type: 'string', example: 'Jane Smith' },
-  email: { type: 'string', example: 'jane@example.com' },
-  institution: { type: 'string', example: 'Example University' },
-  department: { type: 'string', example: 'Computer Science' },
-  city: { type: 'string', example: 'Madrid' },
-  country: { type: 'string', example: 'Spain' },
-  notes: { type: 'string', example: 'Met at a conference' },
+  contact: {
+    type: 'string',
+    example: 'Jane Smith',
+  },
+  email: {
+    type: 'string',
+    example: 'jane@example.com',
+  },
+  institution: {
+    type: 'string',
+    example: 'Example University',
+  },
+  department: {
+    type: 'string',
+    example: 'Computer Science',
+  },
+  city: {
+    type: 'string',
+    example: 'Madrid',
+  },
+  country: {
+    type: 'string',
+    example: 'Spain',
+  },
+  notes: {
+    type: 'string',
+    example: 'Met at a conference',
+  },
   contactedAt: dateTime,
   scheduledAt: nullableDateTime,
   status: {
     type: 'string',
-    enum: ['pending', 'in_conversation', 'follow_up', 'completed', 'rejected'],
+    enum: RECORD_STATUSES.contact,
     default: 'pending',
     example: 'pending',
   },
@@ -96,12 +140,40 @@ const applicationInput = {
   additionalProperties: false,
   required: ['company', 'position', 'type', 'country', 'appliedAt'],
   properties: applicationProperties,
+  allOf: [
+    {
+      if: {
+        properties: {
+          durationType: { const: 'fixed' },
+        },
+        required: ['durationType'],
+      },
+      then: {
+        required: ['durationMonths'],
+        properties: {
+          durationMonths: {
+            type: 'integer',
+            minimum: 1,
+          },
+        },
+      },
+      else: {
+        properties: {
+          durationMonths: {
+            type: 'null',
+          },
+        },
+      },
+    },
+  ],
 };
 
 const applicationPatch = {
   type: 'object',
   minProperties: 1,
   additionalProperties: false,
+  description:
+    'Only supplied fields are updated. Duration fields are validated against the resulting application, including existing values.',
   properties: applicationProperties,
 };
 
@@ -116,15 +188,24 @@ const contactPatch = {
   type: 'object',
   minProperties: 1,
   additionalProperties: false,
+  description: 'Only supplied fields are updated.',
   properties: contactProperties,
 };
 
 const historyEvent = {
   type: 'object',
+  required: ['oldValue', 'newValue', 'field', 'changedAt'],
   properties: {
-    oldValue: { type: ['string', 'null'] },
-    newValue: { type: 'string' },
-    field: { type: 'string', enum: ['status'] },
+    oldValue: {
+      type: ['string', 'null'],
+    },
+    newValue: {
+      type: 'string',
+    },
+    field: {
+      type: 'string',
+      enum: ['status'],
+    },
     changedAt: dateTime,
   },
   additionalProperties: false,
@@ -132,12 +213,31 @@ const historyEvent = {
 
 const application = {
   type: 'object',
+  required: [
+    'id',
+    'company',
+    'position',
+    'city',
+    'country',
+    'type',
+    'notes',
+    'appliedAt',
+    'durationType',
+    'durationMonths',
+    'status',
+    'updatedAt',
+    'history',
+  ],
   properties: {
-    id: { type: 'integer', example: 1 },
+    id: {
+      type: 'integer',
+      example: 1,
+    },
     ...applicationProperties,
     status: {
-      ...applicationProperties.status,
-      enum: [...applicationProperties.status.enum, 'suspended'],
+      type: 'string',
+      enum: [...RECORD_STATUSES.application, RECORD_STATUSES.suspended],
+      example: 'pending',
     },
     updatedAt: dateTime,
     history: {
@@ -150,12 +250,30 @@ const application = {
 
 const contact = {
   type: 'object',
+  required: [
+    'id',
+    'contact',
+    'email',
+    'institution',
+    'department',
+    'city',
+    'country',
+    'notes',
+    'contactedAt',
+    'status',
+    'updatedAt',
+    'history',
+  ],
   properties: {
-    id: { type: 'integer', example: 1 },
+    id: {
+      type: 'integer',
+      example: 1,
+    },
     ...contactProperties,
     status: {
-      ...contactProperties.status,
-      enum: [...contactProperties.status.enum, 'suspended'],
+      type: 'string',
+      enum: [...RECORD_STATUSES.contact, RECORD_STATUSES.suspended],
+      example: 'pending',
     },
     updatedAt: dateTime,
     history: {
@@ -175,6 +293,7 @@ const applicationList = {
       items: { $ref: APPLICATION_LABEL },
     },
   },
+  additionalProperties: false,
 };
 
 const contactList = {
@@ -186,9 +305,8 @@ const contactList = {
       items: { $ref: CONTACT_LABEL },
     },
   },
+  additionalProperties: false,
 };
-
-const idParameter = () => ({ ...recordId });
 
 const applicationPath = '/api/applications';
 const contactPath = '/api/contacts';
@@ -198,7 +316,7 @@ const spec = {
 
   info: {
     title: 'Job Tracker API',
-    version: '2.0.3',
+    version: '2.0.5',
     description: 'REST API for managing job applications and professional contacts.',
   },
 
@@ -210,8 +328,14 @@ const spec = {
   ],
 
   tags: [
-    { name: 'Applications', description: 'Job application management' },
-    { name: 'Contacts', description: 'Professional contact management' },
+    {
+      name: 'Applications',
+      description: 'Job application management',
+    },
+    {
+      name: 'Contacts',
+      description: 'Professional contact management',
+    },
   ],
 
   paths: {
@@ -237,7 +361,9 @@ const spec = {
           required: true,
           content: {
             'application/json': {
-              schema: { $ref: '#/components/schemas/ApplicationInput' },
+              schema: {
+                $ref: '#/components/schemas/ApplicationInput',
+              },
             },
           },
         },
@@ -258,12 +384,14 @@ const spec = {
         tags: ['Applications'],
         summary: 'Update application',
         operationId: 'updateApplication',
-        parameters: [idParameter()],
+        parameters: [recordId],
         requestBody: {
           required: true,
           content: {
             'application/json': {
-              schema: { $ref: '#/components/schemas/ApplicationPatch' },
+              schema: {
+                $ref: '#/components/schemas/ApplicationPatch',
+              },
             },
           },
         },
@@ -273,9 +401,9 @@ const spec = {
           }),
           400: errorResponse,
           403: errorResponse,
-          413: errorResponse,
           404: errorResponse,
           409: errorResponse,
+          413: errorResponse,
           500: errorResponse,
         },
       },
@@ -284,9 +412,11 @@ const spec = {
         tags: ['Applications'],
         summary: 'Delete application',
         operationId: 'deleteApplication',
-        parameters: [idParameter()],
+        parameters: [recordId],
         responses: {
-          204: { description: 'Application deleted' },
+          204: {
+            description: 'Application deleted',
+          },
           403: errorResponse,
           404: errorResponse,
           500: errorResponse,
@@ -299,9 +429,11 @@ const spec = {
         tags: ['Applications'],
         summary: 'Suspend stale application',
         description:
-          'Suspends an eligible stale pending or interview application if it is older than 30 days.',
+          'Suspends an eligible pending or interview application when its latest valid ' +
+          'activity is more than 30 UTC calendar days old. Returns 400 if the application ' +
+          'is not eligible or is not old enough, and 409 if it changes before suspension is completed.',
         operationId: 'suspendApplication',
-        parameters: [idParameter()],
+        parameters: [recordId],
         responses: {
           200: jsonResponse('Application suspended', {
             $ref: APPLICATION_LABEL,
@@ -337,7 +469,9 @@ const spec = {
           required: true,
           content: {
             'application/json': {
-              schema: { $ref: '#/components/schemas/ContactInput' },
+              schema: {
+                $ref: '#/components/schemas/ContactInput',
+              },
             },
           },
         },
@@ -358,12 +492,14 @@ const spec = {
         tags: ['Contacts'],
         summary: 'Update contact',
         operationId: 'updateContact',
-        parameters: [idParameter()],
+        parameters: [recordId],
         requestBody: {
           required: true,
           content: {
             'application/json': {
-              schema: { $ref: '#/components/schemas/ContactPatch' },
+              schema: {
+                $ref: '#/components/schemas/ContactPatch',
+              },
             },
           },
         },
@@ -373,10 +509,10 @@ const spec = {
           }),
           400: errorResponse,
           403: errorResponse,
-          413: errorResponse,
           404: errorResponse,
-          500: errorResponse,
           409: errorResponse,
+          413: errorResponse,
+          500: errorResponse,
         },
       },
 
@@ -384,9 +520,11 @@ const spec = {
         tags: ['Contacts'],
         summary: 'Delete contact',
         operationId: 'deleteContact',
-        parameters: [idParameter()],
+        parameters: [recordId],
         responses: {
-          204: { description: 'Contact deleted' },
+          204: {
+            description: 'Contact deleted',
+          },
           403: errorResponse,
           404: errorResponse,
           500: errorResponse,
@@ -398,9 +536,12 @@ const spec = {
       patch: {
         tags: ['Contacts'],
         summary: 'Suspend stale contact',
-        description: 'Suspends an eligible stale contact if it is older than 30 days.',
+        description:
+          'Suspends an eligible pending or in-conversation contact when its latest valid activity ' +
+          'is more than 30 UTC calendar days old. Returns 400 if the contact is not eligible or ' +
+          'is not old enough, and 409 if it changes before suspension is completed.',
         operationId: 'suspendContact',
-        parameters: [idParameter()],
+        parameters: [recordId],
         responses: {
           200: jsonResponse('Contact suspended', {
             $ref: CONTACT_LABEL,
@@ -430,7 +571,10 @@ const spec = {
         type: 'object',
         required: ['message'],
         properties: {
-          message: { type: 'string', example: 'Invalid application data' },
+          message: {
+            type: 'string',
+            example: 'Invalid application data',
+          },
           description: {
             type: 'string',
             example: 'One or more fields contain invalid values.',
@@ -441,9 +585,19 @@ const spec = {
               type: 'object',
               required: ['field', 'code', 'message'],
               properties: {
-                field: { type: 'string', example: 'company' },
+                field: {
+                  type: 'string',
+                  example: 'company',
+                },
                 code: {
                   type: 'string',
+                  enum: [
+                    'REQUIRED_FIELD',
+                    'INVALID_TYPE',
+                    'INVALID_FORMAT',
+                    'INVALID_VALUE',
+                    'FIELD_NOT_ALLOWED',
+                  ],
                   example: 'REQUIRED_FIELD',
                 },
                 message: {
@@ -451,9 +605,11 @@ const spec = {
                   example: 'Company is required',
                 },
               },
+              additionalProperties: false,
             },
           },
         },
+        additionalProperties: false,
       },
     },
   },

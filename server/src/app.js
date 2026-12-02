@@ -1,13 +1,15 @@
 const express = require('express');
 const path = require('node:path');
+const swaggerUi = require('swagger-ui-express');
+
+const { HTTP_STATUS } = require('../../shared/constants.json');
+
 const { createStorage } = require('./storage');
 const errorHandler = require('./middleware/errorHandler');
 const addSecurityMiddleware = require('./middleware/security');
 const addApplicationRoutes = require('./routes/applications');
 const addContactRoutes = require('./routes/contacts');
-const swaggerUi = require('swagger-ui-express');
 const swaggerSpec = require('./config/swagger');
-const { HTTP_STATUS } = require('../../shared/constants.json');
 const addAlertsRoutes = require('./routes/alerts');
 
 const DEFAULT_ALLOWED_ORIGINS = [

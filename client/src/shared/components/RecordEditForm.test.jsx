@@ -62,9 +62,7 @@ describe('RecordEditForm', () => {
     ).toBeTruthy();
     expect(within(dialog).queryByLabelText(LABELS.fields.contactedAt)).toBeNull();
     expect(
-      within(dialog)
-        .getByLabelText(LABELS.fields.status)
-        .querySelector('option[value="suspended"]')
+      within(dialog).getByLabelText(LABELS.fields.status).querySelector('option[value="suspended"]')
         .textContent,
     ).toBe(LABELS.recordEdit.suspended);
   });
@@ -310,30 +308,30 @@ describe('RecordEditForm', () => {
     expect(onClose).toHaveBeenCalledWith();
   });
 
-  it('clears duration when contract type changes and submits empty months as null', async () => {
+  it('clears duration when contract type changes to indefinite and submits null', async () => {
     const { onSave } = renderEditForm();
     const dialog = screen.getByRole('dialog');
 
     fireEvent.change(within(dialog).getByLabelText(LABELS.common.contractType), {
       target: { value: 'indefinite' },
     });
-    expect(within(dialog).getByLabelText(LABELS.fields.durationMonths).disabled).toBe(true);
 
-    fireEvent.change(within(dialog).getByLabelText(LABELS.common.contractType), {
-      target: { value: 'fixed' },
-    });
-    expect(within(dialog).getByLabelText(LABELS.fields.durationMonths).disabled).toBe(false);
-    fireEvent.change(within(dialog).getByLabelText(LABELS.fields.durationMonths), {
-      target: { value: '' },
-    });
+    const duration = within(dialog).getByLabelText(LABELS.fields.durationMonths);
+
+    expect(duration.value).toBe('');
+    expect(duration.disabled).toBe(true);
+    expect(duration.required).toBe(false);
+
     fireEvent.change(within(dialog).getByLabelText(LABELS.fields.city), {
       target: { value: 'Sevilla' },
     });
+
     fireEvent.click(within(dialog).getByRole('button', { name: LABELS.common.saveChanges }));
 
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith(1, {
         durationMonths: null,
+        durationType: 'indefinite',
         city: 'Sevilla',
       }),
     );

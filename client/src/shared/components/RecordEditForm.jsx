@@ -154,7 +154,8 @@ function InputField({ field, value, isSaving, form, onChange }) {
       className="record-details-input"
       type={field.type || 'text'}
       min={field.min}
-      required={isRequired}
+      step={field.step}
+      required={isRequired || (isDurationMonths && form.durationType === 'fixed')}
       disabled={isSaving || (isDurationMonths && form.durationType !== 'fixed')}
       value={value}
       onChange={event => onChange(field.name, event.target.value)}

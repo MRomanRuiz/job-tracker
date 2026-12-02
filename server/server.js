@@ -31,24 +31,38 @@ async function shutdown() {
   if (shuttingDown) {
     return;
   }
+
   shuttingDown = true;
 
   console.info('\nClosing server...');
 
+  let shutdownFailed = false;
+
   try {
     await closeServer();
-    await closeDB();
-
-    console.info('Server and storage closed successfully.');
-    process.exitCode = 0;
   } catch (error) {
-    console.info('Error during shutdown:', error);
-    process.exitCode = 1;
+    console.info('Error closing server:', error);
+    shutdownFailed = true;
   }
+
+  try {
+    await closeDB();
+  } catch (error) {
+    console.info('Error closing storage:', error);
+    shutdownFailed = true;
+  }
+
+  if (shutdownFailed) {
+    process.exitCode = 1;
+    return;
+  }
+
+  console.info('Server and storage closed successfully.');
+  process.exitCode = 0;
 }
 
 async function startServer() {
-  const type = (process.env.STORAGE_TYPE || 'json').toLowerCase();
+  const type = process.env.STORAGE_TYPE || 'json';
 
   if (!['json', 'mongodb'].includes(type)) {
     throw new Error(`Not valid STORAGE_TYPE: ${type}`);

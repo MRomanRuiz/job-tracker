@@ -20,6 +20,11 @@
     "contact": ["pending", "in_conversation", "follow_up", "completed", "rejected"],
     "suspended": "suspended"
   },
+  "ALERTABLE_STALE_STATUSES": {
+    "application": ["pending", "interview"],
+    "contact": ["pending", "in_conversation"]
+  },
+  "TRACKED_FIELDS": ["status"],
   "RECORD_TRANSITIONS": {
     "application": {
       "pending": ["interview", "rejected", "suspended"],

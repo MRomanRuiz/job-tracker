@@ -89,11 +89,11 @@ const throwValidationError = (
 };
 
 const assertValidBody = body => {
-  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length === 0) {
     throw new HttpError(
       HTTP_STATUS.BAD_REQUEST,
       'Invalid request body',
-      'The request body must be a valid JSON object.',
+      'The request body must be a non-empty JSON object.',
     );
   }
 };
@@ -110,7 +110,7 @@ const parseTextFields = (body, fields) => {
   const details = [];
 
   for (const field of fields) {
-    const value = body[field] ?? '';
+    const value = body[field] === undefined ? '' : body[field];
 
     if (typeof value === 'string') {
       data[field] = value.trim();
@@ -225,28 +225,35 @@ const utcDay = value => {
 };
 
 const isOlderThanStaleLimit = (date, now = new Date()) => {
-  const activityDay = utcDay(date);
-  const todayDay = utcDay(now);
-
-  if (activityDay === null || todayDay === null) {
+  if (!isValidDate(date)) {
     return false;
   }
 
-  return (todayDay - activityDay) / MS_PER_DAY > MAX_STALE_DAYS;
+  const parsedDate = new Date(date);
+
+  const dateDay = Date.UTC(
+    parsedDate.getUTCFullYear(),
+    parsedDate.getUTCMonth(),
+    parsedDate.getUTCDate(),
+  );
+
+  const nowDay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+
+  return (nowDay - dateDay) / MS_PER_DAY > MAX_STALE_DAYS;
 };
 
 const getStaleActivityDate = record => {
-  const latestStatusChange = (record.history ?? [])
-    .filter(event => event.field === 'status' && typeof event.changedAt === 'string')
+  const latestChange = (record.history ?? [])
+    .filter(event => event && isValidDate(event.changedAt))
     .reduce((latest, event) => {
       const eventTime = new Date(event.changedAt).getTime();
-      const latestTime = latest ? new Date(latest).getTime() : Number.NEGATIVE_INFINITY;
+      const latestTime = latest ? new Date(latest.changedAt).getTime() : Number.NEGATIVE_INFINITY;
 
-      return !Number.isNaN(eventTime) && eventTime > latestTime ? event.changedAt : latest;
+      return eventTime > latestTime ? event : latest;
     }, null);
 
-  if (latestStatusChange) {
-    return { date: latestStatusChange, field: 'status' };
+  if (latestChange) {
+    return { date: latestChange.changedAt, field: latestChange.field };
   }
 
   if (record.appliedAt !== undefined) {
@@ -283,7 +290,7 @@ const isScheduledRecord = (record, now = new Date()) => {
   }
 
   if (record.status === 'follow_up') {
-    return utcDate(record.scheduledAt) <= utcDate(now);
+    return Date.parse(utcDate(record.scheduledAt)) <= Date.parse(utcDate(now));
   }
 
   if (record.status === 'interview') {
@@ -298,13 +305,9 @@ const isValidDate = value => {
     return false;
   }
 
-  const date = new Date(value.slice(0, 10));
+  const date = new Date(value);
 
-  return (
-    !Number.isNaN(date.getTime()) &&
-    date.toISOString().slice(0, 10) === value.slice(0, 10) &&
-    !Number.isNaN(new Date(value).getTime())
-  );
+  return !Number.isNaN(date.getTime()) && date.toISOString() === value;
 };
 
 const DEFAULT_SUSPEND_IF_STALE_MESSAGES = {
@@ -365,38 +368,30 @@ const suspendIfStale = (
 };
 
 const validateApplicationDuration = (durationType, durationMonths) => {
-  if (durationType === '') {
-    if (durationMonths !== null) {
-      return [
-        createDetail(
-          'durationMonths',
-          VALIDATION_ERROR_CODES.INVALID_VALUE,
-          'Duration months must be null when duration type is not specified.',
-        ),
-      ];
-    }
-
-    return [];
+  if (typeof durationType !== 'string') {
+    return [
+      createDetail('durationType', VALIDATION_ERROR_CODES.INVALID_TYPE, DURATION_TYPE_ERROR_LABEL),
+    ];
   }
 
-  if (durationType === 'indefinite') {
-    if (durationMonths !== null) {
-      return [
-        createDetail(
-          'durationMonths',
-          VALIDATION_ERROR_CODES.INVALID_VALUE,
-          'Duration months must be null for indefinite applications.',
-        ),
-      ];
-    }
-
-    return [];
+  if (durationType !== '' && !APPLICATION_DURATION_TYPES.has(durationType)) {
+    return [
+      createDetail('durationType', VALIDATION_ERROR_CODES.INVALID_VALUE, DURATION_TYPE_ERROR_LABEL),
+    ];
   }
 
   if (durationType === 'fixed') {
     if (!Number.isInteger(durationMonths)) {
       return [
-        createDetail('durationMonths', VALIDATION_ERROR_CODES.INVALID_TYPE, 'Must be an integer'),
+        createDetail(
+          'durationMonths',
+          durationMonths === null
+            ? VALIDATION_ERROR_CODES.REQUIRED_FIELD
+            : VALIDATION_ERROR_CODES.INVALID_TYPE,
+          durationMonths === null
+            ? 'Duration months are required for fixed-duration applications'
+            : 'Must be an integer',
+        ),
       ];
     }
 
@@ -405,7 +400,7 @@ const validateApplicationDuration = (durationType, durationMonths) => {
         createDetail(
           'durationMonths',
           VALIDATION_ERROR_CODES.INVALID_VALUE,
-          'Duration months must be a positive integer for fixed applications.',
+          'Must be a positive integer',
         ),
       ];
     }
@@ -413,18 +408,20 @@ const validateApplicationDuration = (durationType, durationMonths) => {
     return [];
   }
 
-  return [
-    createDetail(
-      'durationType',
-      VALIDATION_ERROR_CODES.INVALID_VALUE,
-      'Duration type must be fixed, indefinite or empty.',
-    ),
-  ];
+  if (durationMonths !== null) {
+    return [
+      createDetail(
+        'durationMonths',
+        VALIDATION_ERROR_CODES.INVALID_VALUE,
+        'Duration months can only be specified for fixed-duration applications',
+      ),
+    ];
+  }
+
+  return [];
 };
 
 const parseApplication = body => {
-  const errorMessage = INVALID_APPLICATION_DATA_LABEL;
-
   assertValidBody(body);
 
   const details = validateAllowedFields(body, APPLICATION_FIELDS);
@@ -442,34 +439,18 @@ const parseApplication = body => {
   const durationMonths =
     body.durationMonths === '' || body.durationMonths == null ? null : body.durationMonths;
 
-  details.push(
-    ...validateRequiredFields(
-      application,
-      REQUIRED_APPLICATION_FIELDS,
-      APPLICATION_LABELS,
-      textDetails,
-    ),
-    ...(application.type
-      ? validateEnumField(
-          'type',
-          application.type,
-          ALLOWED_APPLICATION_TYPES,
-          APPLICATION_TYPE_LABEL,
-        )
-      : []),
-    ...validateEnumField('status', status, ALLOWED_APPLICATION_STATUSES, 'Status'),
-    ...validateDateField('appliedAt', body.appliedAt),
-    ...validateApplicationDuration(durationType, durationMonths),
-    ...validateScheduledAtForStatus(status, body.scheduledAt, 'interview'),
+  validateApplicationFields(
+    {
+      ...application,
+      appliedAt: body.appliedAt,
+      durationType,
+      durationMonths,
+      status,
+      scheduledAt: body.scheduledAt === '' ? null : (body.scheduledAt ?? null),
+    },
+    ALLOWED_APPLICATION_STATUSES,
+    details,
   );
-
-  if (details.length > 0) {
-    throwValidationError(
-      errorMessage,
-      details,
-      'The application could not be created because some fields contain invalid values.',
-    );
-  }
 
   return {
     ...application,
@@ -477,13 +458,19 @@ const parseApplication = body => {
     durationType,
     durationMonths,
     status,
-    scheduledAt: status === 'interview' ? (body.scheduledAt ?? null) : null,
+    scheduledAt: body.scheduledAt === '' ? null : (body.scheduledAt ?? null),
   };
 };
 
-const validateUpdatedApplication = application => {
+const validateApplicationFields = (application, allowedStatuses, existingDetails = []) => {
   const details = [
-    ...validateRequiredFields(application, REQUIRED_APPLICATION_FIELDS, APPLICATION_LABELS),
+    ...existingDetails,
+    ...validateRequiredFields(
+      application,
+      REQUIRED_APPLICATION_FIELDS,
+      APPLICATION_LABELS,
+      existingDetails,
+    ),
     ...(application.type
       ? validateEnumField(
           'type',
@@ -493,12 +480,7 @@ const validateUpdatedApplication = application => {
         )
       : []),
     ...validateDateField('appliedAt', application.appliedAt),
-    ...validateEnumField(
-      'status',
-      application.status,
-      ALLOWED_APPLICATION_RECORD_STATUSES,
-      'Status',
-    ),
+    ...validateEnumField('status', application.status, allowedStatuses, 'Status'),
     ...validateApplicationDuration(application.durationType, application.durationMonths),
     ...validateOptionalDateField('scheduledAt', application.scheduledAt),
   ];
@@ -507,38 +489,60 @@ const validateUpdatedApplication = application => {
     throwValidationError(
       INVALID_APPLICATION_DATA_LABEL,
       details,
-      'The updated application contains invalid values.',
+      'The application contains invalid values.',
     );
+  }
+};
+
+const validateContactFields = (contact, existingDetails = []) => {
+  const details = [
+    ...existingDetails,
+    ...validateRequiredFields(contact, REQUIRED_CONTACT_FIELDS, CONTACT_LABELS, existingDetails),
+    ...validateEnumField('status', contact.status, ALLOWED_CONTACT_STATUSES, 'Status'),
+    ...validateDateField('contactedAt', contact.contactedAt),
+    ...(contact.status === 'follow_up'
+      ? validateDateField('scheduledAt', contact.scheduledAt)
+      : validateOptionalDateField('scheduledAt', contact.scheduledAt)),
+  ];
+
+  if (details.length > 0) {
+    throwValidationError('Invalid contact data', details, 'The contact contains invalid values.');
   }
 };
 
 const normalizeStringValue = value => (typeof value === 'string' ? value.trim() : value);
 
-const addTextFieldChange = (field, value, details, changes) => {
-  const fieldDetails = validateTextField(field, value, REQUIRED_APPLICATION_FIELDS.includes(field));
+const addTextFieldChange = (field, value, details, changes, requiredFields) => {
+  const required = requiredFields.includes(field);
+  const fieldDetails = validateTextField(field, value, required);
+
+  details.push(...fieldDetails);
 
   if (fieldDetails.length > 0) {
-    details.push(...fieldDetails);
+    return false;
   }
 
-  const parsedValue = normalizeStringValue(value);
+  changes[field] = normalizeStringValue(value);
+  return true;
+};
 
-  if (
-    field === 'type' &&
-    typeof value === 'string' &&
-    parsedValue &&
-    !ALLOWED_APPLICATION_TYPES.has(parsedValue)
-  ) {
+const addApplicationTextFieldChange = (field, value, details, changes) => {
+  const isValid = addTextFieldChange(field, value, details, changes, REQUIRED_APPLICATION_FIELDS);
+
+  if (!isValid) {
+    return;
+  }
+
+  if (field === 'type') {
     details.push(
-      createDetail(
+      ...validateEnumField(
         field,
-        VALIDATION_ERROR_CODES.INVALID_VALUE,
-        'Application type must be industry or research',
+        changes[field],
+        ALLOWED_APPLICATION_TYPES,
+        APPLICATION_TYPE_LABEL,
       ),
     );
   }
-
-  changes[field] = parsedValue;
 };
 
 const addOptionalDateFieldChange = (field, value, details, changes) => {
@@ -552,20 +556,29 @@ const addOptionalDateFieldChange = (field, value, details, changes) => {
   changes[field] = normalizedValue;
 };
 
+const addContactTextFieldChange = (field, value, details, changes) =>
+  addTextFieldChange(field, value, details, changes, REQUIRED_CONTACT_FIELDS);
+
 const addEnumFieldChange = (field, value, details, changes, allowedValues, label) => {
   const fieldDetails = validateEnumField(field, value, allowedValues, label);
+  details.push(...fieldDetails);
 
   if (fieldDetails.length > 0) {
-    details.push(...fieldDetails);
+    return;
   }
 
   changes[field] = value;
 };
 
+const addApplicationStatusChange = (field, value, details, changes) =>
+  addEnumFieldChange(field, value, details, changes, ALLOWED_APPLICATION_STATUSES, 'Status');
+
+const addContactStatusChange = (field, value, details, changes) =>
+  addEnumFieldChange(field, value, details, changes, ALLOWED_CONTACT_STATUSES, 'Status');
+
 const addDurationTypeChange = (field, value, details, changes) => {
   if (typeof value !== 'string') {
     details.push(createDetail(field, VALIDATION_ERROR_CODES.INVALID_TYPE, MUST_BE_STRING_LABEL));
-    changes[field] = value;
     return;
   }
 
@@ -575,6 +588,7 @@ const addDurationTypeChange = (field, value, details, changes) => {
     details.push(
       createDetail(field, VALIDATION_ERROR_CODES.INVALID_VALUE, DURATION_TYPE_ERROR_LABEL),
     );
+    return;
   }
 
   changes[field] = parsedValue;
@@ -586,12 +600,14 @@ const addDurationMonthsChange = (field, value, details, changes) => {
   if (parsedValue !== null) {
     if (!Number.isInteger(parsedValue)) {
       details.push(createDetail(field, VALIDATION_ERROR_CODES.INVALID_TYPE, 'Must be an integer'));
-    } else if (parsedValue <= 0) {
+      return;
+    }
+
+    if (parsedValue <= 0) {
       details.push(
         createDetail(field, VALIDATION_ERROR_CODES.INVALID_VALUE, 'Must be a positive integer'),
       );
-    } else {
-      // The value is a valid positive integer.
+      return;
     }
   }
 
@@ -603,32 +619,27 @@ const addDateFieldChange = (field, value, details, changes) => {
 
   if (fieldDetails.length > 0) {
     details.push(...fieldDetails);
+    return;
   }
 
   changes[field] = value;
 };
 
 const APPLICATION_CHANGE_HANDLERS = {
-  company: addTextFieldChange,
-  position: addTextFieldChange,
-  city: addTextFieldChange,
-  country: addTextFieldChange,
-  type: addTextFieldChange,
-  notes: addTextFieldChange,
-  status: (field, value, details, changes) =>
-    addEnumFieldChange(field, value, details, changes, ALLOWED_APPLICATION_STATUSES, 'Status'),
+  company: addApplicationTextFieldChange,
+  position: addApplicationTextFieldChange,
+  city: addApplicationTextFieldChange,
+  country: addApplicationTextFieldChange,
+  type: addApplicationTextFieldChange,
+  notes: addApplicationTextFieldChange,
+  status: addApplicationStatusChange,
   durationType: addDurationTypeChange,
   durationMonths: addDurationMonthsChange,
   appliedAt: addDateFieldChange,
   scheduledAt: addOptionalDateFieldChange,
 };
 
-const parseApplicationChanges = (body, currentApplication) => {
-  const errorMessage = INVALID_APPLICATION_DATA_LABEL;
-
-  assertValidBody(body);
-
-  const details = validateAllowedFields(body, APPLICATION_FIELDS);
+const collectApplicationChanges = (body, details) => {
   const changes = {};
 
   for (const [field, value] of Object.entries(body)) {
@@ -641,6 +652,10 @@ const parseApplicationChanges = (body, currentApplication) => {
     }
   }
 
+  return changes;
+};
+
+const validateApplicationScheduleChanges = (changes, currentApplication, details) => {
   const nextStatus = changes.status ?? currentApplication.status;
   const providedScheduledAt = Object.hasOwn(changes, 'scheduledAt')
     ? changes.scheduledAt
@@ -665,71 +680,58 @@ const parseApplicationChanges = (body, currentApplication) => {
       changes.scheduledAt = null;
     }
   }
+};
 
+const validateApplicationChanges = (changes, currentApplication, details) => {
   if (details.length > 0) {
     throwValidationError(
-      errorMessage,
+      INVALID_APPLICATION_DATA_LABEL,
       details,
       'The application could not be updated because some fields contain invalid values.',
     );
   }
 
   if (Object.keys(changes).some(field => !['status', 'notes', 'scheduledAt'].includes(field))) {
-    validateUpdatedApplication({
-      ...currentApplication,
-      ...changes,
-    });
+    validateApplicationFields(
+      {
+        ...currentApplication,
+        ...changes,
+      },
+      ALLOWED_APPLICATION_RECORD_STATUSES,
+    );
   }
+};
+
+const parseApplicationChanges = (body, currentApplication) => {
+  assertValidBody(body);
+
+  const details = validateAllowedFields(body, APPLICATION_FIELDS);
+  const changes = collectApplicationChanges(body, details);
+
+  validateApplicationScheduleChanges(changes, currentApplication, details);
+  validateApplicationChanges(changes, currentApplication, details);
 
   return changes;
 };
 
-// Contact validation
-
 const parseContact = body => {
-  const errorMessage = 'Invalid contact data';
-
   assertValidBody(body);
 
   const details = validateAllowedFields(body, CONTACT_FIELDS);
-
   const { data: contactData, details: textDetails } = parseTextFields(body, CONTACT_TEXT_FIELDS);
 
   details.push(...textDetails);
 
-  const status = body.status ?? 'pending';
-
-  details.push(
-    ...validateRequiredFields(contactData, REQUIRED_CONTACT_FIELDS, CONTACT_LABELS, textDetails),
-    ...validateEnumField('status', status, ALLOWED_CONTACT_STATUSES, 'Status'),
-    ...validateDateField('contactedAt', body.contactedAt),
-    ...validateScheduledAtForStatus(status, body.scheduledAt, 'follow_up', { required: true }),
-  );
-
-  if (details.length > 0) {
-    throwValidationError(
-      errorMessage,
-      details,
-      'The contact could not be created because some fields contain invalid values.',
-    );
-  }
-
-  return {
+  const contact = {
     ...contactData,
     contactedAt: body.contactedAt,
-    status,
-    scheduledAt: status === 'follow_up' ? (body.scheduledAt ?? null) : null,
+    status: body.status ?? 'pending',
+    scheduledAt: body.scheduledAt === '' ? null : (body.scheduledAt ?? null),
   };
-};
 
-const addContactTextFieldChange = (field, value, details, changes) => {
-  const fieldDetails = validateTextField(field, value, REQUIRED_CONTACT_FIELDS.includes(field));
+  validateContactFields(contact, details);
 
-  if (fieldDetails.length > 0) {
-    details.push(...fieldDetails);
-  }
-
-  changes[field] = normalizeStringValue(value);
+  return contact;
 };
 
 const CONTACT_CHANGE_HANDLERS = {
@@ -766,13 +768,7 @@ const validateContactScheduleChanges = (changes, currentContact, details) => {
     providedScheduledAt !== null &&
     !details.some(detail => detail.field === 'scheduledAt')
   ) {
-    details.push(
-      createDetail(
-        'scheduledAt',
-        VALIDATION_ERROR_CODES.INVALID_VALUE,
-        'scheduledAt is only allowed when status is follow_up',
-      ),
-    );
+    changes.scheduledAt = null;
   }
 
   if (currentContact.scheduledAt != null) {
@@ -781,8 +777,6 @@ const validateContactScheduleChanges = (changes, currentContact, details) => {
 };
 
 const parseContactChanges = (body, currentContact) => {
-  const errorMessage = 'Invalid contact data';
-
   assertValidBody(body);
 
   const details = validateAllowedFields(body, CONTACT_FIELDS);
@@ -802,10 +796,17 @@ const parseContactChanges = (body, currentContact) => {
 
   if (details.length > 0) {
     throwValidationError(
-      errorMessage,
+      'Invalid contact data',
       details,
       'The contact could not be updated because some fields contain invalid values.',
     );
+  }
+
+  if (Object.keys(changes).some(field => !['status', 'notes'].includes(field))) {
+    validateContactFields({
+      ...currentContact,
+      ...changes,
+    });
   }
 
   return changes;

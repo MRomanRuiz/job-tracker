@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiRequest } from '../api/apiRequest';
 import { LABELS } from '../lib/labels';
 import { replaceById } from '../lib/utils';
+import sharedConstants from '../../../../shared/constants.json';
+const { TRACKED_FIELDS } = sharedConstants;
 
 export default function useCollection(name) {
   const [items, setItems] = useState([]);
@@ -134,7 +136,11 @@ export default function useCollection(name) {
   const update = async (id, changes) => {
     const updated = await replace(`/${id}`, changes, { throwErrors: true });
 
-    if (updated && (changes.status !== undefined || changes.scheduledAt !== undefined)) {
+    const affectsAlerts = Object.keys(changes).some(
+      field => TRACKED_FIELDS.includes(field) || field === 'scheduledAt',
+    );
+
+    if (updated && affectsAlerts) {
       void loadAlerts(true);
     }
 
@@ -178,12 +184,15 @@ export default function useCollection(name) {
     return true;
   };
 
+  const clearError = () => setError('');
+
   return {
     items,
     staleItems,
     scheduledItems,
     error,
     alertsError,
+    clearError,
     create,
     update,
     suspend,

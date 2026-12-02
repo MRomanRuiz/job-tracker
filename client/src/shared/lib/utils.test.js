@@ -63,4 +63,43 @@ describe('helpers', () => {
       { id: 2 },
     ]);
   });
+  describe('matchesText', () => {
+    it('returns true when a value contains the search text', () => {
+      expect(matchesText(['Google', 'Microsoft'], 'google')).toBe(true);
+    });
+
+    it('ignores uppercase and lowercase differences', () => {
+      expect(matchesText(['Google'], 'GOOGLE')).toBe(true);
+    });
+
+    it('trims whitespace from the search text', () => {
+      expect(matchesText(['Google'], '  google  ')).toBe(true);
+    });
+
+    it('returns false when no value matches', () => {
+      expect(matchesText(['Google', 'Microsoft'], 'Amazon')).toBe(false);
+    });
+
+    it('returns true when the search text is empty', () => {
+      expect(matchesText(['Google', 'Microsoft'], '')).toBe(true);
+    });
+
+    it('returns true when the search text contains only whitespace', () => {
+      expect(matchesText(['Google'], '   ')).toBe(true);
+    });
+
+    it('ignores values that are not strings', () => {
+      expect(matchesText([null, undefined, 123, {}, 'Google'], 'google')).toBe(true);
+    });
+
+    it('returns false when no string values match', () => {
+      expect(matchesText([null, undefined, 123, {}], 'google')).toBe(false);
+    });
+
+    it('returns true when searchText is not a string', () => {
+      expect(matchesText(['Google'], null)).toBe(true);
+      expect(matchesText(['Google'], undefined)).toBe(true);
+      expect(matchesText(['Google'], 123)).toBe(true);
+    });
+  });
 });
