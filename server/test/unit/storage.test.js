@@ -317,6 +317,18 @@ describe('JSON storage', () => {
     assert.equal(second.id, first.id + 1);
   });
 
+  it('ignores malformed legacy IDs when generating the next ID', async () => {
+    await fs.writeFile(
+      path.join(dataDir, 'jobs.json'),
+      JSON.stringify({ applications: [{ id: 'invalid' }] }),
+      'utf8',
+    );
+
+    const created = await jsonStorage.create('applications', { company: 'Acme' });
+
+    assert.equal(created.id, 1);
+  });
+
   it('works when called without the storage object as context', async () => {
     const storage = createJSONStorage();
 

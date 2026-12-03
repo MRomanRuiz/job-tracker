@@ -243,6 +243,23 @@ describe('record validation helpers', () => {
     );
   });
 
+  it('requires scheduledAt when creating a contact with follow_up status', () => {
+    assert.throws(
+      () => parseContact(validContact({ status: 'follow_up' })),
+      error => error instanceof HttpError && error.details[0].field === 'scheduledAt',
+    );
+
+    assert.equal(
+      parseContact(
+        validContact({
+          status: 'follow_up',
+          scheduledAt: '2026-11-25T10:00:00.000Z',
+        }),
+      ).scheduledAt,
+      '2026-11-25T10:00:00.000Z',
+    );
+  });
+
   it('rejects contacts with invalid contactedAt dates', () => {
     assert.throws(
       () => parseContact(validContact({ contactedAt: 'invalid-date' })),

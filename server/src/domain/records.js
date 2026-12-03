@@ -576,13 +576,15 @@ const validateApplicationFields = (application, allowedStatuses, existingDetails
   }
 };
 
-const validateContactFields = (contact, existingDetails = []) => {
+const validateContactFields = (contact, existingDetails = [], requireScheduledAt = false) => {
   const details = [
     ...existingDetails,
     ...validateRequiredFields(contact, REQUIRED_CONTACT_FIELDS, CONTACT_LABELS, existingDetails),
     ...validateEnumField('status', contact.status, ALLOWED_CONTACT_STATUSES, 'Status'),
     ...validateDateField('contactedAt', contact.contactedAt),
-    ...validateScheduledAtForStatus(contact.status, contact.scheduledAt, 'follow_up'),
+    ...validateScheduledAtForStatus(contact.status, contact.scheduledAt, 'follow_up', {
+      required: requireScheduledAt,
+    }),
   ];
 
   if (details.length > 0) {
@@ -812,7 +814,7 @@ const parseContact = body => {
     messages: parseMessages(body.messages ?? []),
   };
 
-  validateContactFields(contact, details);
+  validateContactFields(contact, details, true);
 
   return contact;
 };

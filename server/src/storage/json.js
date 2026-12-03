@@ -115,8 +115,12 @@ function createJSONStorage(
         const key = collectionKey(name);
         const records = data[key];
 
-        const maxId = records.reduce((max, item) => Math.max(max, item.id), 0);
-        const lastId = Math.max(data._lastId ?? 0, maxId);
+        const maxId = records.reduce(
+          (max, item) => (Number.isSafeInteger(item.id) ? Math.max(max, item.id) : max),
+          0,
+        );
+        const storedLastId = Number.isSafeInteger(data._lastId) ? data._lastId : 0;
+        const lastId = Math.max(storedLastId, maxId);
         const id = lastId + 1;
 
         data._lastId = id;
