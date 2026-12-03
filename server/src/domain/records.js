@@ -23,6 +23,11 @@ const ALLOWED_APPLICATION_RECORD_STATUSES = new Set([
 
 const ALLOWED_CONTACT_STATUSES = new Set(RECORD_STATUSES.contact);
 
+const ALLOWED_CONTACT_RECORD_STATUSES = new Set([
+  ...ALLOWED_CONTACT_STATUSES,
+  RECORD_STATUSES.suspended,
+]);
+
 const APPLICATION_TEXT_FIELDS = ['company', 'position', 'city', 'country', 'type', 'notes'];
 
 const ALLOWED_APPLICATION_TYPES = new Set(['industry', 'research']);
@@ -58,6 +63,7 @@ const APPLICATION_TYPE_LABEL = 'Application type';
 const MUST_BE_STRING_LABEL = 'Must be a string';
 const INVALID_APPLICATION_DATA_LABEL = 'Invalid application data';
 const DURATION_TYPE_ERROR_LABEL = 'Duration type must be fixed or indefinite';
+const INVALID_CONTACT_MESSAGE_LABEL = 'Invalid contact message';
 
 const APPLICATION_LABELS = {
   company: 'Company',
@@ -227,7 +233,7 @@ const parseMessages = messages => {
     const details = [];
 
     if (!message || typeof message !== 'object' || Array.isArray(message)) {
-      throwValidationError('Invalid contact message', [
+      throwValidationError(INVALID_CONTACT_MESSAGE_LABEL, [
         createDetail(`messages.${index}`, VALIDATION_ERROR_CODES.INVALID_TYPE, 'Must be an object'),
       ]);
     }
@@ -263,7 +269,7 @@ const parseMessages = messages => {
     }
 
     if (details.length > 0) {
-      throwValidationError('Invalid contact message', details);
+      throwValidationError(INVALID_CONTACT_MESSAGE_LABEL, details);
     }
 
     return {
@@ -298,7 +304,7 @@ const parseContactMessageChanges = body => {
   details.push(...fieldDetails);
 
   if (details.length > 0) {
-    throwValidationError('Invalid contact message', details);
+    throwValidationError(INVALID_CONTACT_MESSAGE_LABEL, details);
   }
 
   return {
@@ -576,11 +582,16 @@ const validateApplicationFields = (application, allowedStatuses, existingDetails
   }
 };
 
-const validateContactFields = (contact, existingDetails = [], requireScheduledAt = false) => {
+const validateContactFields = (
+  contact,
+  allowedStatuses,
+  existingDetails = [],
+  requireScheduledAt = false,
+) => {
   const details = [
     ...existingDetails,
     ...validateRequiredFields(contact, REQUIRED_CONTACT_FIELDS, CONTACT_LABELS, existingDetails),
-    ...validateEnumField('status', contact.status, ALLOWED_CONTACT_STATUSES, 'Status'),
+    ...validateEnumField('status', contact.status, allowedStatuses, 'Status'),
     ...validateDateField('contactedAt', contact.contactedAt),
     ...validateScheduledAtForStatus(contact.status, contact.scheduledAt, 'follow_up', {
       required: requireScheduledAt,
@@ -811,10 +822,10 @@ const parseContact = body => {
     contactedAt: body.contactedAt,
     status: body.status ?? 'pending',
     scheduledAt: body.scheduledAt === '' ? null : (body.scheduledAt ?? null),
-    messages: parseMessages(body.messages ?? []),
+    messages: [],
   };
 
-  validateContactFields(contact, details, true);
+  validateContactFields(contact, ALLOWED_CONTACT_STATUSES, details, true);
 
   return contact;
 };
@@ -828,8 +839,7 @@ const CONTACT_CHANGE_HANDLERS = {
   country: addContactTextFieldChange,
   notes: addContactTextFieldChange,
   contactedAt: addDateFieldChange,
-  status: (field, value, details, changes) =>
-    addEnumFieldChange(field, value, details, changes, ALLOWED_CONTACT_STATUSES, 'Status'),
+  status: addContactStatusChange,
   scheduledAt: addOptionalDateFieldChange,
 };
 
@@ -887,10 +897,13 @@ const parseContactChanges = (body, currentContact) => {
     );
   }
 
-  validateContactFields({
-    ...currentContact,
-    ...changes,
-  });
+  validateContactFields(
+    {
+      ...currentContact,
+      ...changes,
+    },
+    ALLOWED_CONTACT_RECORD_STATUSES,
+  );
 
   return changes;
 };

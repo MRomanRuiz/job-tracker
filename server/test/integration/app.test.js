@@ -889,6 +889,7 @@ describe('contacts', () => {
     assert.equal(body.status, 'pending');
     assert.equal(body._id, undefined);
     assert.equal(body.institution, 'Gamma');
+    assert.deepEqual(body.messages, []);
     assert.match(body.contactedAt, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
 
     const { body: list } = await request('GET', '/api/contacts');
@@ -909,6 +910,7 @@ describe('contacts', () => {
       validContact({ scheduledAt: '2026-02-31T00:00:00.000Z' }),
       validContact({ scheduledAt: '2026-11-25' }),
       validContact({ scheduledAt: 123 }),
+      validContact({ messages: [] }),
     ]) {
       const response = await request('POST', '/api/contacts', { body });
 
@@ -1116,6 +1118,23 @@ describe('contacts', () => {
 
     assert.equal(response.status, 200);
     assert.equal(response.body.status, 'in_conversation');
+  });
+
+  it('allows editing details while keeping a suspended contact suspended', async () => {
+    const created = await request('POST', '/api/contacts', {
+      body: validContact({ contactedAt: '2020-01-01T00:00:00.000Z' }),
+    });
+    const suspended = await request('PATCH', `/api/contacts/${created.body.id}/suspend`);
+
+    assert.equal(suspended.status, 200);
+
+    const updated = await request('PATCH', `/api/contacts/${created.body.id}`, {
+      body: { contact: 'Corrected contact name' },
+    });
+
+    assert.equal(updated.status, 200);
+    assert.equal(updated.body.contact, 'Corrected contact name');
+    assert.equal(updated.body.status, 'suspended');
   });
 
   it('updates contact details and trims text fields', async () => {

@@ -243,6 +243,17 @@ describe('record validation helpers', () => {
     );
   });
 
+  it('creates contacts with no messages and rejects messages in the create payload', () => {
+    assert.deepEqual(parseContact(validContact()).messages, []);
+
+    assert.throws(
+      () => parseContact(validContact({ messages: [] })),
+      error =>
+        error instanceof HttpError &&
+        error.details.some(detail => detail.field === 'messages' && detail.code === 'FIELD_NOT_ALLOWED'),
+    );
+  });
+
   it('requires scheduledAt when creating a contact with follow_up status', () => {
     assert.throws(
       () => parseContact(validContact({ status: 'follow_up' })),
