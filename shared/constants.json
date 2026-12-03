@@ -24,7 +24,7 @@
     "application": ["pending", "interview"],
     "contact": ["pending", "in_conversation"]
   },
-  "TRACKED_FIELDS": ["status"],
+  "TRACKED_FIELDS": ["status", "messages"],
   "RECORD_TRANSITIONS": {
     "application": {
       "pending": ["interview", "rejected", "suspended"],

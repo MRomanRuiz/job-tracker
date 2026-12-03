@@ -1,3 +1,4 @@
+const crypto = require('node:crypto');
 const { HTTP_STATUS, HttpError } = require('./httpError');
 const { RECORD_STATUSES } = require('../../../shared/constants.json');
 
@@ -213,6 +214,96 @@ const validateTextField = (field, value, required = false) => {
   }
 
   return [];
+};
+
+const parseMessages = messages => {
+  if (!Array.isArray(messages)) {
+    throwValidationError('Invalid contact messages', [
+      createDetail('messages', VALIDATION_ERROR_CODES.INVALID_TYPE, 'Must be an array'),
+    ]);
+  }
+
+  return messages.map((message, index) => {
+    const details = [];
+
+    if (!message || typeof message !== 'object' || Array.isArray(message)) {
+      throwValidationError('Invalid contact message', [
+        createDetail(`messages.${index}`, VALIDATION_ERROR_CODES.INVALID_TYPE, 'Must be an object'),
+      ]);
+    }
+
+    if (!['incoming', 'outgoing'].includes(message.direction)) {
+      details.push(
+        createDetail(
+          `messages.${index}.direction`,
+          VALIDATION_ERROR_CODES.INVALID_VALUE,
+          'Direction must be incoming or outgoing',
+        ),
+      );
+    }
+
+    if (typeof message.at !== 'string' || !isValidDate(message.at)) {
+      details.push(
+        createDetail(
+          `messages.${index}.at`,
+          VALIDATION_ERROR_CODES.INVALID_FORMAT,
+          'Must be a valid ISO 8601 timestamp in UTC',
+        ),
+      );
+    }
+
+    if (typeof message.text !== 'string' || !message.text.trim()) {
+      details.push(
+        createDetail(
+          `messages.${index}.text`,
+          VALIDATION_ERROR_CODES.REQUIRED_FIELD,
+          'Message text is required',
+        ),
+      );
+    }
+
+    if (details.length > 0) {
+      throwValidationError('Invalid contact message', details);
+    }
+
+    return {
+      id: crypto.randomUUID(),
+      direction: message.direction,
+      at: message.at,
+      text: message.text.trim(),
+    };
+  });
+};
+
+const parseContactMessage = body => {
+  assertValidBody(body);
+
+  const messages = parseMessages([
+    {
+      direction: body.direction,
+      at: new Date().toISOString(),
+      text: body.text,
+    },
+  ]);
+
+  return messages[0];
+};
+
+const parseContactMessageChanges = body => {
+  assertValidBody(body);
+
+  const details = validateAllowedFields(body, ['text']);
+  const fieldDetails = validateTextField('text', body.text, true);
+
+  details.push(...fieldDetails);
+
+  if (details.length > 0) {
+    throwValidationError('Invalid contact message', details);
+  }
+
+  return {
+    text: body.text.trim(),
+  };
 };
 
 const isOlderThanStaleLimit = (date, now = new Date()) => {
@@ -718,6 +809,7 @@ const parseContact = body => {
     contactedAt: body.contactedAt,
     status: body.status ?? 'pending',
     scheduledAt: body.scheduledAt === '' ? null : (body.scheduledAt ?? null),
+    messages: parseMessages(body.messages ?? []),
   };
 
   validateContactFields(contact, details);
@@ -815,4 +907,6 @@ module.exports = {
   parseApplicationChanges,
   parseContact,
   parseContactChanges,
+  parseContactMessage,
+  parseContactMessageChanges,
 };

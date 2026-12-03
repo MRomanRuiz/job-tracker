@@ -1,5 +1,11 @@
 const { HTTP_STATUS, HttpError } = require('../domain/httpError');
-const { parseContact, parseContactChanges, suspendIfStale } = require('../domain/records');
+const {
+  parseContact,
+  parseContactChanges,
+  suspendIfStale,
+  parseContactMessage,
+  parseContactMessageChanges,
+} = require('../domain/records');
 const handle = require('./handle');
 const { validateContactTransition } = require('../domain/transitions');
 const { ALERTABLE_STALE_STATUSES } = require('../../../shared/constants.json');
@@ -64,6 +70,79 @@ const addContactRoutes = (app, storage) => {
       }
 
       res.json(contact);
+    }),
+  );
+
+  app.post(
+    `${ENDPOINT_ID}/messages`,
+    handle('Could not create contact message', async (req, res) => {
+      const currentContact = await storage.getById('contacts', req.params.id);
+
+      if (!currentContact) {
+        throw new HttpError(HTTP_STATUS.NOT_FOUND, NOT_FOUND_MESSAGE);
+      }
+
+      if (currentContact.status !== 'in_conversation') {
+        throw new HttpError(
+          HTTP_STATUS.CONFLICT,
+          'Contact is not in conversation',
+          'Messages can only be managed when the contact status is in_conversation.',
+        );
+      }
+
+      const message = parseContactMessage(req.body);
+      const changes = {
+        messages: [...currentContact.messages, message],
+      };
+
+      const updated = await storage.update('contacts', req.params.id, changes);
+
+      if (!updated) {
+        throw new HttpError(HTTP_STATUS.NOT_FOUND, NOT_FOUND_MESSAGE);
+      }
+
+      res.status(HTTP_STATUS.CREATED).json(message);
+    }),
+  );
+
+  app.patch(
+    `${ENDPOINT_ID}/messages/:messageId`,
+    handle('Could not update contact message', async (req, res) => {
+      const currentContact = await storage.getById('contacts', req.params.id);
+
+      if (!currentContact) {
+        throw new HttpError(HTTP_STATUS.NOT_FOUND, NOT_FOUND_MESSAGE);
+      }
+
+      if (currentContact.status !== 'in_conversation') {
+        throw new HttpError(
+          HTTP_STATUS.CONFLICT,
+          'Contact is not in conversation',
+          'Messages can only be managed when the contact status is in_conversation.',
+        );
+      }
+
+      const messageIndex = currentContact.messages.findIndex(
+        message => message.id === req.params.messageId,
+      );
+
+      if (messageIndex === -1) {
+        throw new HttpError(HTTP_STATUS.NOT_FOUND, 'Contact message not found');
+      }
+
+      const changes = parseContactMessageChanges(req.body);
+
+      const messages = currentContact.messages.map((message, index) =>
+        index === messageIndex ? { ...message, ...changes } : message,
+      );
+
+      const updated = await storage.update('contacts', req.params.id, { messages });
+
+      if (!updated) {
+        throw new HttpError(HTTP_STATUS.NOT_FOUND, NOT_FOUND_MESSAGE);
+      }
+
+      res.json(messages[messageIndex]);
     }),
   );
 

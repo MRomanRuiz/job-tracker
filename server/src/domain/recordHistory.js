@@ -1,14 +1,40 @@
 const { TRACKED_FIELDS } = require('../../../shared/constants.json');
 
-const createHistoryEvents = (current, changes, changedAt) =>
-  TRACKED_FIELDS.filter(
-    field => Object.hasOwn(changes, field) && changes[field] !== current[field],
-  ).map(field => ({
-    oldValue: current[field] ?? null,
-    newValue: changes[field],
-    field,
-    changedAt,
-  }));
+const createHistoryEvents = (current, changes, changedAt) => {
+  return TRACKED_FIELDS.flatMap(field => {
+    if (!Object.hasOwn(changes, field)) {
+      return [];
+    }
+
+    if (field === 'messages') {
+      const currentMessages = current.messages ?? [];
+      const nextMessages = changes.messages ?? [];
+
+      const currentIds = new Set(currentMessages.map(message => message.id));
+
+      return nextMessages
+        .filter(message => !currentIds.has(message.id))
+        .map(message => ({
+          newValue: message.id,
+          field,
+          changedAt,
+        }));
+    }
+
+    if (changes[field] === current[field]) {
+      return [];
+    }
+
+    return [
+      {
+        oldValue: current[field] ?? null,
+        newValue: changes[field],
+        field,
+        changedAt,
+      },
+    ];
+  });
+};
 
 const prepareRecordUpdate = (current, changes, now = new Date()) => {
   const effectiveChanges = Object.fromEntries(
