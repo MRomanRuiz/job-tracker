@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 const { HTTP_STATUS, HttpError } = require('./httpError');
 const { RECORD_STATUSES } = require('../../../shared/constants.json');
+const USER_TIME_ZONE = process.env.USER_TIME_ZONE || 'Europe/Madrid';
 
 const MAX_STALE_DAYS = 30;
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
@@ -222,6 +223,27 @@ const validateTextField = (field, value, required = false) => {
   return [];
 };
 
+const getLocalDate = (date, timeZone = USER_TIME_ZONE) => {
+  const parsedDate = date instanceof Date ? date : new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return null;
+  }
+
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(parsedDate);
+
+  const values = Object.fromEntries(
+    parts.filter(part => part.type !== 'literal').map(part => [part.type, part.value]),
+  );
+
+  return `${values.year}-${values.month}-${values.day}`;
+};
+
 const parseMessages = messages => {
   if (!Array.isArray(messages)) {
     throwValidationError('Invalid contact messages', [
@@ -317,17 +339,17 @@ const isOlderThanStaleLimit = (date, now = new Date()) => {
     return false;
   }
 
-  const parsedDate = new Date(date);
+  const dateDay = getLocalDate(date);
+  const nowDay = getLocalDate(now);
 
-  const dateDay = Date.UTC(
-    parsedDate.getUTCFullYear(),
-    parsedDate.getUTCMonth(),
-    parsedDate.getUTCDate(),
-  );
+  if (!dateDay || !nowDay) {
+    return false;
+  }
 
-  const nowDay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const elapsedDays =
+    (Date.parse(`${nowDay}T00:00:00.000Z`) - Date.parse(`${dateDay}T00:00:00.000Z`)) / MS_PER_DAY;
 
-  return (nowDay - dateDay) / MS_PER_DAY > MAX_STALE_DAYS;
+  return elapsedDays > MAX_STALE_DAYS;
 };
 
 const getStaleActivityDate = record => {
@@ -365,27 +387,30 @@ const canBeSuspendedAsStale = (record, alertableStatuses, now = new Date()) => {
 const isStaleRecord = (record, alertableStatuses, now = new Date()) =>
   canBeSuspendedAsStale(record, alertableStatuses, now);
 
-const utcDate = value => new Date(value).toISOString().slice(0, 10);
-
 const isScheduledRecord = (record, now = new Date()) => {
-  if (!record.scheduledAt) {
+  if (!record.scheduledAt || !isValidDate(record.scheduledAt)) {
     return false;
-  }
-
-  const scheduled = new Date(record.scheduledAt);
-  if (Number.isNaN(scheduled.getTime())) {
-    return false;
-  }
-
-  if (record.status === 'follow_up') {
-    return Date.parse(utcDate(record.scheduledAt)) <= Date.parse(utcDate(now));
   }
 
   if (record.status === 'interview') {
-    return scheduled.getTime() <= now.getTime();
+    const scheduledTime = new Date(record.scheduledAt).getTime();
+    const currentTime = now instanceof Date ? now.getTime() : new Date(now).getTime();
+
+    return !Number.isNaN(currentTime) && scheduledTime <= currentTime;
   }
 
-  return false;
+  if (record.status !== 'follow_up') {
+    return false;
+  }
+
+  const scheduledDay = getLocalDate(record.scheduledAt);
+  const currentDay = getLocalDate(now);
+
+  if (!scheduledDay || !currentDay) {
+    return false;
+  }
+
+  return Number(scheduledDay.replaceAll('-', '')) <= Number(currentDay.replaceAll('-', ''));
 };
 
 const isValidDate = value => {

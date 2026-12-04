@@ -45,8 +45,19 @@ export const matchesText = (values, searchText) => {
 export const sortByDateDesc = (items, dateField) =>
   [...items].sort((a, b) => new Date(b[dateField]) - new Date(a[dateField]));
 
-export const formatDate = value =>
-  typeof value === 'string' && value ? value.slice(0, 10) : LABELS.common.unknownDate;
+export const formatDate = value => {
+  if (typeof value !== 'string' || !value) {
+    return LABELS.common.unknownDate;
+  }
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return LABELS.common.unknownDate;
+  }
+
+  return value.slice(0, 10);
+};
 
 export const formatDateTime = value => {
   if (typeof value !== 'string' || !value) {

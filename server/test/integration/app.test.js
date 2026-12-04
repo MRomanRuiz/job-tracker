@@ -269,15 +269,15 @@ after(async () => {
 describe('isOlderThanStaleLimit', () => {
   const { isOlderThanStaleLimit } = require('../../src/domain/records');
 
-  it('detects dates older than 30 calendar days, ignoring time', () => {
+  it('uses local calendar dates for the stale limit', () => {
     const now = new Date('2026-02-01T00:01:00.000Z');
 
-    assert.equal(isOlderThanStaleLimit('2026-01-01T23:59:00.000Z', now), true);
+    assert.equal(isOlderThanStaleLimit('2026-01-01T22:59:00.000Z', now), true);
 
-    assert.equal(isOlderThanStaleLimit('2026-01-02T23:59:00.000Z', now), false);
+    assert.equal(isOlderThanStaleLimit('2026-01-01T23:59:00.000Z', now), false);
 
     assert.equal(
-      isOlderThanStaleLimit('2026-01-02T00:01:00.000Z', new Date('2026-02-01T23:59:00.000Z')),
+      isOlderThanStaleLimit('2026-01-02T23:59:00.000Z', now),
       false,
     );
   });
